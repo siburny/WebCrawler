@@ -31,10 +31,20 @@ public partial class FindWindow : Window
     /// <summary>The first time it opens, it sits at the top right of the main window where it hides little of the list.</summary>
     public void PlaceNextTo(Window owner)
     {
-        double scale = owner.RenderScaling;
-        int x = owner.Position.X + (int)((owner.Bounds.Width - Width - 30) * scale);
-        int y = owner.Position.Y + (int)(110 * scale);
-        Position = new PixelPoint(Math.Max(0, x), Math.Max(0, y));
+        // PointToScreen does the unit conversion for the platform, so this is right on high-DPI screens too.
+        PixelPoint target = owner.PointToScreen(new Point(owner.Bounds.Width - Width - 30, 110));
+
+        // Never place it where it cannot be seen (partly off the screen, or on a screen that is gone).
+        PixelRect area = (owner.Screens.ScreenFromVisual(owner) ?? owner.Screens.Primary)?.WorkingArea ?? default;
+        if (area.Width > 0 && area.Height > 0)
+        {
+            int widthPx = (int)(Width * owner.RenderScaling);
+            int heightPx = (int)(Height * owner.RenderScaling);
+            int x = Math.Clamp(target.X, area.X, Math.Max(area.X, area.Right - widthPx));
+            int y = Math.Clamp(target.Y, area.Y, Math.Max(area.Y, area.Bottom - heightPx));
+            target = new PixelPoint(x, y);
+        }
+        Position = target;
     }
 
     /// <summary>Shows the window (or brings it forward when it is already open) with the search text selected, ready to type over.</summary>
