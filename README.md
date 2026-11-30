@@ -147,23 +147,24 @@ and macOS and keeps each build as a downloadable artifact: `WebCrawler-win.zip` 
 
 Ordinary builds only build and test; they do not produce any artifacts. Artifacts are made only for releases.
 
-**To publish a release,** put `[release] X.Y.Z` with the version you want in the message of the last commit of the push:
+**To publish a release,** push a tag named `v` and the version you want, on a commit that is already on the main branch:
 
 ```
-git commit -m "[release] 1.7.0 Add CSV export"
 git push
+git tag v1.8.0
+git push origin v1.8.0
 ```
 
-The builds then also create a GitHub release with exactly that version. The release, named `WebCrawler 1.5.0`, is tagged
-`v1.5.0`, has `WebCrawler-1.5.0-win.zip`, `WebCrawler-1.5.0-macos-arm64.zip` and `WebCrawler-1.5.0-macos-x64.zip`
-attached, and has release notes generated from the commits since the previous release.
+The builds then also create a GitHub release with exactly that version. The release, named `WebCrawler 1.8.0`, is on the tag
+`v1.8.0`, has `WebCrawler-1.8.0-win.zip`, `WebCrawler-1.8.0-macos-arm64.zip` and `WebCrawler-1.8.0-macos-x64.zip`
+attached, and has release notes listing the commits since the previous release.
 
-- The version must have three numbers (`1.5.0`); an optional `v` in front (`[release] v1.7.0`) is accepted, and the marker
-  is not case sensitive.
-- Only the last commit's message is checked, so with several commits in one push the marker must be in the last one.
-- The build fails, and nothing is published, if the marker has no valid version (`[release]` alone, or the version placed before the marker) or if a release with
-  that version already exists. Pick a higher version and push again.
-- Nothing chooses the version for you, so look at the latest release first and go up from it.
+- The tag must be `v` followed by three numbers (`v1.8.0`). Nothing chooses the version for you, so look at the latest
+  release (or `git tag --list 'v*'`) first and go up from it.
+- The build fails, and nothing is published, if the tag has any other form (`v1.8`, `v1.8.0-beta`) or if its commit is not
+  on the main branch.
+- A wrong tag can be removed with `git tag -d v1.8.0` and `git push origin :refs/tags/v1.8.0`; delete the release it
+  created on GitHub as well.
 
 The Windows zip needs the .NET 10 Runtime on the target machine. The macOS app is signed ad hoc only (there is no Apple
 developer account), so macOS blocks it the first time it is opened after a download: right-click `WebCrawler.app`, choose

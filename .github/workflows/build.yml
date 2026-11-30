@@ -3,23 +3,23 @@ name: build
 on:
   push:
     branches: [master, main]
+    tags: ['v*.*.*']
   pull_request:
 
-# Two pushes in quick succession must not work out the same version number.
+# Two pushes in quick succession must not build or release at the same time.
 concurrency:
   group: build-${{ github.event_name == 'push' && 'release' || github.ref }}
   cancel-in-progress: false
 
 env:
-  # A push to the main branch is released only when its last commit message contains "[release] X.Y.Z"
-  # (any capitalisation). Every other push, and every pull request, is only built and tested.
-  # (contains() matches the bare marker, so a missing version is reported as an error, not ignored.)
-  IS_RELEASE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[release]') }}
+  # A release is made only by pushing a tag like v1.8.0. Every push to the main branch, and every pull
+  # request, is only built and tested.
+  IS_RELEASE: ${{ github.ref_type == 'tag' }}
 
 jobs:
-  # The release version is written by hand in the commit message: "[release] 1.5.0". It is read once
-  # here so that every platform build gets the same number. A "[release]" without a valid version, or
-  # a version whose tag already exists, fails the build before anything is published.
+  # The release version is the name of the pushed tag (v1.8.0 -> 1.8.0). It is read once here so that
+  # every platform build gets the same number. A tag that is not vX.Y.Z, or that is not on the main
+  # branch, fails the build before anything is published.
   version:
     runs-on: ubuntu-26.04
     outputs:
@@ -27,23 +27,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-tags: true
+          fetch-depth: 0 # all branches, so the tagged commit can be checked against the main branch
 
-      - name: Release version from the commit message
+      - name: Release version from the tag
         id: next
         if: env.IS_RELEASE == 'true'
-        env:
-          MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          shopt -s nocasematch
-          if [[ "$MESSAGE" =~ \[release\][[:space:]]+v?([0-9]+\.[0-9]+\.[0-9]+) ]]; then
+          if [[ "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
             version="${BASH_REMATCH[1]}"
           else
-            echo "::error::The commit message has [release] but no version. Use the form [release] 1.5.0 (the version after the marker)."
+            echo "::error::The tag '$GITHUB_REF_NAME' is not a release version. Use a tag like v1.8.0."
             exit 1
           fi
-          if git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then
-            echo "::error::Release v$version already exists. Choose a higher version."
+          if ! { git merge-base --is-ancestor "$GITHUB_SHA" origin/master 2>/dev/null || git merge-base --is-ancestor "$GITHUB_SHA" origin/main 2>/dev/null; }; then
+            echo "::error::The tag '$GITHUB_REF_NAME' is not on the main branch. Push the commit to the main branch first."
             exit 1
           fi
           echo "Releasing $version"
@@ -157,7 +154,7 @@ jobs:
     if: needs.version.outputs.release_version != ''
     runs-on: ubuntu-26.04
     permissions:
-      contents: write # lets the release step create a release and its tag
+      contents: write # lets the release step create the release for the pushed tag
       actions: read   # lets it download the build artifacts of this run
     env:
       GH_TOKEN: ${{ github.token }}
@@ -186,4 +183,4 @@ jobs:
           else
             notes=(--generate-notes)
           fi
-          gh release create "v$RELEASE_VERSION" artifacts/*/*.zip --target "$GITHUB_SHA" --title "WebCrawler $RELEASE_VERSION" "${notes[@]}"
+          gh release create "$GITHUB_REF_NAME" artifacts/*/*.zip --verify-tag --title "WebCrawler $RELEASE_VERSION" "${notes[@]}"
