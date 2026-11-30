@@ -141,11 +141,13 @@ few at a time (worker threads never touch the window), so a fast crawl never fre
 
 ## Continuous integration
 
-`.github/workflows/build.yml` runs for every push to the main branch and every pull request. It builds and tests on Windows
-and macOS and keeps each build as a downloadable artifact: `WebCrawler-win.zip` (needs the .NET 10 Runtime) and
-`WebCrawler-macos-arm64.zip` / `WebCrawler-macos-x64.zip` (a self-contained `WebCrawler.app` for Apple silicon and Intel Macs).
+`.github/workflows/build.yml` runs for every push to the `main` branch and every pull request. An ordinary build only builds
+and tests on Windows (a quick check that the code compiles and the tests pass) and produces no artifacts.
 
-Ordinary builds only build and test; they do not produce any artifacts. Artifacts are made only for releases.
+A release (see below) builds and tests on Windows and macOS and attaches the results to the GitHub release:
+`WebCrawler-<version>-win.zip` (needs the .NET 10 Runtime) and `WebCrawler-<version>-macos-arm64.zip` /
+`WebCrawler-<version>-macos-x64.zip` (a self-contained `WebCrawler.app` for Apple silicon and Intel Macs). The macOS builds
+therefore run only for releases, so a macOS-only problem shows up when you release.
 
 **To publish a release,** push a tag named `v` and the version you want, on a commit that is already on the main branch:
 

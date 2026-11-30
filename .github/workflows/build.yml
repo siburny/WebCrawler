@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    branches: [master, main]
+    branches: [main]
     tags: ['v*.*.*']
   pull_request:
 
@@ -20,14 +20,31 @@ jobs:
   # The release version is the name of the pushed tag (v1.8.0 -> 1.8.0). It is read once here so that
   # every platform build gets the same number. A tag that is not vX.Y.Z, or that is not on the main
   # branch, fails the build before anything is published.
+  # It also chooses the platforms: a release is built for Windows and both Macs, every other build
+  # (a push to the main branch, a pull request) only for Windows.
   version:
     runs-on: ubuntu-26.04
     outputs:
       release_version: ${{ steps.next.outputs.version }}
+      matrix: ${{ steps.platforms.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # all branches, so the tagged commit can be checked against the main branch
+
+      - name: Platforms to build
+        id: platforms
+        run: |
+          # Windows: framework-dependent (needs the .NET 10 Runtime).
+          win='{"name":"win-x64","os":"windows-latest","rid":"win-x64","self_contained":false}'
+          # macOS: self-contained .app bundles (one for Apple silicon, one for Intel Macs).
+          arm='{"name":"macos-arm64","os":"macos-latest","rid":"osx-arm64","self_contained":true}'
+          intel='{"name":"macos-x64","os":"macos-latest","rid":"osx-x64","self_contained":true}'
+          if [ "$IS_RELEASE" = "true" ]; then
+            echo "matrix=[$win,$arm,$intel]" >> "$GITHUB_OUTPUT"
+          else
+            echo "matrix=[$win]" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Release version from the tag
         id: next
@@ -39,7 +56,7 @@ jobs:
             echo "::error::The tag '$GITHUB_REF_NAME' is not a release version. Use a tag like v1.8.0."
             exit 1
           fi
-          if ! { git merge-base --is-ancestor "$GITHUB_SHA" origin/master 2>/dev/null || git merge-base --is-ancestor "$GITHUB_SHA" origin/main 2>/dev/null; }; then
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
             echo "::error::The tag '$GITHUB_REF_NAME' is not on the main branch. Push the commit to the main branch first."
             exit 1
           fi
@@ -53,21 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # Windows: framework-dependent (needs the .NET 10 Runtime), as before.
-          - name: win-x64
-            os: windows-latest
-            rid: win-x64
-            self_contained: false
-          # macOS: self-contained .app bundles (one for Apple silicon, one for Intel Macs).
-          - name: macos-arm64
-            os: macos-latest
-            rid: osx-arm64
-            self_contained: true
-          - name: macos-x64
-            os: macos-latest
-            rid: osx-x64
-            self_contained: true
+        include: ${{ fromJSON(needs.version.outputs.matrix) }}
     env:
       RELEASE_VERSION: ${{ needs.version.outputs.release_version }}
     steps:
