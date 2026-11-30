@@ -11,13 +11,13 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # A push to the main branch is released only when its last commit message contains [release X.Y.Z]
+  # A push to the main branch is released only when its last commit message contains "[release] X.Y.Z"
   # (any capitalisation). Every other push, and every pull request, is only built and tested.
-  # (contains() matches the opening "[release", so a missing version is reported as an error, not ignored.)
-  IS_RELEASE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[release') }}
+  # (contains() matches the bare marker, so a missing version is reported as an error, not ignored.)
+  IS_RELEASE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[release]') }}
 
 jobs:
-  # The release version is written by hand in the commit message: "[release 1.5.0]". It is read once
+  # The release version is written by hand in the commit message: "[release] 1.5.0". It is read once
   # here so that every platform build gets the same number. A "[release]" without a valid version, or
   # a version whose tag already exists, fails the build before anything is published.
   version:
@@ -36,10 +36,10 @@ jobs:
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           shopt -s nocasematch
-          if [[ "$MESSAGE" =~ \[release[[:space:]]+v?([0-9]+\.[0-9]+\.[0-9]+)\] ]]; then
+          if [[ "$MESSAGE" =~ \[release\][[:space:]]+v?([0-9]+\.[0-9]+\.[0-9]+) ]]; then
             version="${BASH_REMATCH[1]}"
           else
-            echo "::error::The commit message has [release] but no version. Use the form [release 1.5.0]."
+            echo "::error::The commit message has [release] but no version. Use the form [release] 1.5.0 (the version after the marker)."
             exit 1
           fi
           if git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then

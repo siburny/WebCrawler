@@ -147,10 +147,10 @@ and macOS and keeps each build as a downloadable artifact: `WebCrawler-win.zip` 
 
 Ordinary builds only build and test; they do not produce any artifacts. Artifacts are made only for releases.
 
-**To publish a release,** put `[release X.Y.Z]` with the version you want in the message of the last commit of the push:
+**To publish a release,** put `[release] X.Y.Z` with the version you want in the message of the last commit of the push:
 
 ```
-git commit -m "Add CSV export [release 1.5.0]"
+git commit -m "[release] 1.7.0 Add CSV export"
 git push
 ```
 
@@ -158,10 +158,10 @@ The builds then also create a GitHub release with exactly that version. The rele
 `v1.5.0`, has `WebCrawler-1.5.0-win.zip`, `WebCrawler-1.5.0-macos-arm64.zip` and `WebCrawler-1.5.0-macos-x64.zip`
 attached, and has release notes generated from the commits since the previous release.
 
-- The version must have three numbers (`1.5.0`); an optional `v` in front (`[release v1.5.0]`) is accepted, and the marker
+- The version must have three numbers (`1.5.0`); an optional `v` in front (`[release] v1.7.0`) is accepted, and the marker
   is not case sensitive.
 - Only the last commit's message is checked, so with several commits in one push the marker must be in the last one.
-- The build fails, and nothing is published, if the marker has no valid version (`[release]` alone) or if a release with
+- The build fails, and nothing is published, if the marker has no valid version (`[release]` alone, or the version placed before the marker) or if a release with
   that version already exists. Pick a higher version and push again.
 - Nothing chooses the version for you, so look at the latest release first and go up from it.
 
