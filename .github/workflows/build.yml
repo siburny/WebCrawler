@@ -167,5 +167,23 @@ jobs:
       - name: Download the builds
         run: gh run download "$GITHUB_RUN_ID" --dir artifacts --pattern 'WebCrawler-*'
 
+      # --generate-notes only lists merged pull requests, and commits are pushed straight to the main branch,
+      # so the notes are built here from the commit subjects since the previous release instead.
       - name: Publish GitHub release
-        run: gh release create "v$RELEASE_VERSION" artifacts/*/*.zip --target "$GITHUB_SHA" --title "WebCrawler $RELEASE_VERSION" --generate-notes
+        run: |
+          prev=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // empty')
+          if [ -n "$prev" ]; then
+            {
+              echo "## What's changed"
+              echo
+              gh api "repos/$GH_REPO/compare/$prev...$GITHUB_SHA" --jq '.commits[].commit.message | split("\n")[0]' \
+                | sed -E 's/^\[release\][[:space:]]+v?[0-9]+\.[0-9]+\.[0-9]+[[:space:]]*//I' \
+                | grep -v '^$' | sed 's/^/- /' || true
+              echo
+              echo "**Full changelog:** https://github.com/$GH_REPO/compare/$prev...v$RELEASE_VERSION"
+            } > notes.md
+            notes=(--notes-file notes.md)
+          else
+            notes=(--generate-notes)
+          fi
+          gh release create "v$RELEASE_VERSION" artifacts/*/*.zip --target "$GITHUB_SHA" --title "WebCrawler $RELEASE_VERSION" "${notes[@]}"
