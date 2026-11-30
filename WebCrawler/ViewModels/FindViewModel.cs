@@ -4,14 +4,15 @@ using CommunityToolkit.Mvvm.Input;
 namespace WebCrawler.ViewModels;
 
 /// <summary>
-/// The Find window's data: it only collects the search text; what a search does is up to the function it is given,
-/// and the text that returns is shown under the text box.
+/// The Find window's data: it only collects the search text; what a search does is up to the function it is given
+/// (the second argument is true to search down the list, false to search up), and the text that returns is shown
+/// under the text box.
 /// </summary>
 public partial class FindViewModel : ObservableObject
 {
-    private readonly Func<string, string> searcher;
+    private readonly Func<string, bool, string> searcher;
 
-    public FindViewModel(Func<string, string> searcher)
+    public FindViewModel(Func<string, bool, string> searcher)
     {
         this.searcher = searcher;
     }
@@ -28,7 +29,12 @@ public partial class FindViewModel : ObservableObject
     partial void OnSearchTextChanged(string value) => StatusText = "";
 
     [RelayCommand]
-    private void FindNext()
+    private void FindNext() => Search(forward: true);
+
+    [RelayCommand]
+    private void FindPrevious() => Search(forward: false);
+
+    private void Search(bool forward)
     {
         if (UrlSearch.ParseTerms(SearchText).Length == 0)
         {
@@ -37,6 +43,6 @@ public partial class FindViewModel : ObservableObject
             return;
         }
 
-        StatusText = searcher(SearchText);
+        StatusText = searcher(SearchText, forward);
     }
 }

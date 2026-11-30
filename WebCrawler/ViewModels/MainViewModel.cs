@@ -26,7 +26,7 @@ public partial class MainViewModel : ObservableObject
     public MainViewModel(string[] args)
     {
         this.args = args;
-        Find = new FindViewModel(FindNext);
+        Find = new FindViewModel(RunFind);
         AttachCollection();
 
         // Worker threads never touch the grid; this is where their results reach it (a few ms of work per tick).
@@ -471,9 +471,9 @@ public partial class MainViewModel : ObservableObject
 
     // ---- find --------------------------------------------------------------------------------------------------------
 
-    // One Find Next: selects the next row that matches the search text and scrolls to it. Returns the text
-    // the Find window shows. The list keeps growing while a scan runs, so every search looks at the rows there are right now.
-    private string FindNext(string text)
+    // One Find Next / Find Previous: selects the next (or previous) row that matches the search text and scrolls to it.
+    // Returns the text the Find window shows. The list keeps growing while a scan runs, so every search looks at the rows there are right now.
+    private string RunFind(string text, bool forward)
     {
         string[] terms = UrlSearch.ParseTerms(text);
         string termsKey = string.Join(" ", terms);
@@ -482,9 +482,20 @@ public partial class MainViewModel : ObservableObject
         int current = SelectedRow != null ? Rows.IndexOf(SelectedRow) : -1;
         // Repeating a search moves on from the row it just found; a new search, or a row picked by hand, starts at the selected row itself.
         bool repeated = current >= 0 && current == lastFindRow && string.Equals(termsKey, lastFindTerms, StringComparison.OrdinalIgnoreCase);
-        int start = current < 0 ? 0 : (repeated ? current + 1 : current);
 
-        int found = UrlSearch.FindNext(urls, start, terms, out bool wrapped);
+        bool wrapped;
+        int found;
+        if (forward)
+        {
+            int start = current < 0 ? 0 : (repeated ? current + 1 : current);
+            found = UrlSearch.FindNext(urls, start, terms, out wrapped);
+        }
+        else
+        {
+            int start = current < 0 ? urls.Count - 1 : (repeated ? current - 1 : current);
+            found = UrlSearch.FindPrevious(urls, start, terms, out wrapped);
+        }
+
         if (found < 0 || found >= Rows.Count)
         {
             lastFindRow = -1;
@@ -495,6 +506,6 @@ public partial class MainViewModel : ObservableObject
         lastFindRow = found;
         lastFindTerms = termsKey;
         return "Row " + (found + 1).ToString(CultureInfo.CurrentCulture) + " of " + urls.Count.ToString(CultureInfo.CurrentCulture)
-            + (wrapped ? " (continued from the top)" : "");
+            + (wrapped ? (forward ? " (continued from the top)" : " (continued from the bottom)") : "");
     }
 }

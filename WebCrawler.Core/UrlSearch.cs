@@ -68,4 +68,33 @@ public static class UrlSearch
         }
         return -1;
     }
+
+    /// <summary>
+    /// Finds the first matching row at or before <paramref name="startIndex"/>, continuing from the bottom of the list
+    /// when there is none above. Returns its index, or -1 when no row matches. A start below the top (negative) means
+    /// "continue from the bottom"; a start past the last row is the last row.
+    /// </summary>
+    /// <param name="wrapped">True when the match was found by continuing from the bottom of the list.</param>
+    public static int FindPrevious(IReadOnlyList<URL> urls, int startIndex, string[] terms, out bool wrapped)
+    {
+        wrapped = false;
+        int count = urls.Count;
+        if (count == 0 || terms.Length == 0)
+            return -1;
+
+        if (startIndex >= count)
+            startIndex = count - 1;
+
+        for (int i = 0; i < count; i++)
+        {
+            int position = startIndex - i;
+            int index = ((position % count) + count) % count;
+            if (Matches(urls[index], terms))
+            {
+                wrapped = position < 0;
+                return index;
+            }
+        }
+        return -1;
+    }
 }

@@ -111,6 +111,64 @@ public class UrlSearchTests
     }
 
     [Fact]
+    public void FindPreviousReturnsTheFirstMatchAtOrBeforeTheStartRow()
+    {
+        bool wrapped;
+        List<URL> urls = SampleList();
+
+        Assert.Equal(3, UrlSearch.FindPrevious(urls, 3, new[] { "match" }, out wrapped));
+        Assert.False(wrapped);
+        Assert.Equal(1, UrlSearch.FindPrevious(urls, 2, new[] { "match" }, out wrapped));
+        Assert.False(wrapped);
+        Assert.Equal(1, UrlSearch.FindPrevious(urls, 1, new[] { "match" }, out wrapped));
+        Assert.False(wrapped);
+    }
+
+    [Fact]
+    public void FindPreviousContinuesFromTheBottomAboveTheFirstRow()
+    {
+        bool wrapped;
+        List<URL> urls = SampleList();
+
+        Assert.Equal(3, UrlSearch.FindPrevious(urls, 0, new[] { "match" }, out wrapped));
+        Assert.True(wrapped);
+        Assert.Equal(3, UrlSearch.FindPrevious(urls, -1, new[] { "match" }, out wrapped));
+        Assert.True(wrapped);
+    }
+
+    [Fact]
+    public void FindPreviousCanComeBackToTheOnlyMatch()
+    {
+        bool wrapped;
+        List<URL> urls = new() { Row("http://site/a"), Row("http://site/b-match"), Row("http://site/c") };
+
+        Assert.Equal(1, UrlSearch.FindPrevious(urls, 0, new[] { "b-match" }, out wrapped));
+        Assert.True(wrapped);
+        Assert.Equal(1, UrlSearch.FindPrevious(urls, 1, new[] { "b-match" }, out wrapped));
+        Assert.False(wrapped);
+    }
+
+    [Fact]
+    public void FindPreviousTreatsAStartPastTheEndAsTheLastRow()
+    {
+        bool wrapped;
+
+        Assert.Equal(3, UrlSearch.FindPrevious(SampleList(), 99, new[] { "match" }, out wrapped));
+        Assert.False(wrapped);
+    }
+
+    [Fact]
+    public void FindPreviousReturnsMinusOneWhenNothingMatchesOrThereIsNothingToSearch()
+    {
+        bool wrapped;
+
+        Assert.Equal(-1, UrlSearch.FindPrevious(SampleList(), 3, new[] { "nothing" }, out wrapped));
+        Assert.False(wrapped);
+        Assert.Equal(-1, UrlSearch.FindPrevious(SampleList(), 3, new string[0], out wrapped));
+        Assert.Equal(-1, UrlSearch.FindPrevious(new List<URL>(), 0, new[] { "match" }, out wrapped));
+    }
+
+    [Fact]
     public void FindNextTreatsANegativeStartAsTheTop()
     {
         bool wrapped;

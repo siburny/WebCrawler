@@ -15,7 +15,7 @@ status, HTTP code, content type, size and response time, so broken links, redire
 - **URL history:** the URL box is a dropdown of the last 10 starting addresses you scanned (kept in the settings file).
 - Several measurements per address, to average out response times.
 - Saves a report as CSV (`.csv`), tab-separated text (any other extension) or prints it to the console.
-- **Find:** `Ctrl+F` (or the **Find** button) opens a small window that stays open while you search the list. **Find Next** selects the next row that contains all the words you typed (in the address, notes, content type, status or HTTP code), ignoring case, and starts again from the top after the last row.
+- **Find:** `Ctrl+F` (or the **Find** button) opens a small window that stays open while you search the list. **Find Next** selects the next row that contains all the words you typed (in the address, notes, content type, status or HTTP code), ignoring case, and starts again from the top after the last row. **Find Prev** (or `Shift+Enter`) does the same going up the list and starts again from the bottom after the first row.
 
 ## Requirements
 
