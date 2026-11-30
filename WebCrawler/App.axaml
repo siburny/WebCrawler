@@ -5,18 +5,19 @@
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.ThemeDictionaries>
-        <!-- Selected rows use the Base blue rather than the accent, so row text stays readable. -->
+        <!-- Selected rows use a clear blue rather than the accent, so row text stays readable. The unfocused colours are the
+             same strength as the focused ones: a row found with Find is selected while the Find window has the focus. -->
         <ResourceDictionary x:Key="Light">
-          <SolidColorBrush x:Key="DataGridRowSelectedBackgroundBrush" Color="#B7C4D5" />
-          <SolidColorBrush x:Key="DataGridRowSelectedHoveredBackgroundBrush" Color="#A4B4C8" />
-          <SolidColorBrush x:Key="DataGridRowSelectedUnfocusedBackgroundBrush" Color="#C6D0DD" />
-          <SolidColorBrush x:Key="DataGridRowSelectedHoveredUnfocusedBackgroundBrush" Color="#BCC8D7" />
+          <SolidColorBrush x:Key="DataGridRowSelectedBackgroundBrush" Color="#A8BCD8" />
+          <SolidColorBrush x:Key="DataGridRowSelectedHoveredBackgroundBrush" Color="#9AB0D0" />
+          <SolidColorBrush x:Key="DataGridRowSelectedUnfocusedBackgroundBrush" Color="#A8BCD8" />
+          <SolidColorBrush x:Key="DataGridRowSelectedHoveredUnfocusedBackgroundBrush" Color="#9AB0D0" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
-          <SolidColorBrush x:Key="DataGridRowSelectedBackgroundBrush" Color="#2E4363" />
-          <SolidColorBrush x:Key="DataGridRowSelectedHoveredBackgroundBrush" Color="#3A506B" />
-          <SolidColorBrush x:Key="DataGridRowSelectedUnfocusedBackgroundBrush" Color="#263556" />
-          <SolidColorBrush x:Key="DataGridRowSelectedHoveredUnfocusedBackgroundBrush" Color="#2E4363" />
+          <SolidColorBrush x:Key="DataGridRowSelectedBackgroundBrush" Color="#3D5C8A" />
+          <SolidColorBrush x:Key="DataGridRowSelectedHoveredBackgroundBrush" Color="#486A9A" />
+          <SolidColorBrush x:Key="DataGridRowSelectedUnfocusedBackgroundBrush" Color="#3D5C8A" />
+          <SolidColorBrush x:Key="DataGridRowSelectedHoveredUnfocusedBackgroundBrush" Color="#486A9A" />
           <!-- The dark accent is light, so accent buttons use dark text. -->
           <SolidColorBrush x:Key="AccentButtonForeground" Color="#0B132B" />
           <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#0B132B" />
