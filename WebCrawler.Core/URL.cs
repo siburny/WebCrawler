@@ -189,6 +189,13 @@ public class URL
         }
     }
 
+    /// <summary>
+    /// The chain of pages that led the crawler to this URL the first time it was found, from the starting page
+    /// down to this URL (this URL is the last entry). A URL that was not found through a link (a starting
+    /// address) yields just itself.
+    /// </summary>
+    public string[] GetDiscoveryPath() => Owner?.GetDiscoveryPath(this) ?? new[] { Url };
+
     public string[] GetLinksTo()
     {
         lock (_lock)

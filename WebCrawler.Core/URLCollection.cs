@@ -104,6 +104,35 @@ public class URLCollection
         }
     }
 
+    /// <summary>
+    /// Follows each URL's first recorded referrer back to where the crawl started. Returns the addresses in
+    /// order from the starting page to <paramref name="url"/>.
+    /// </summary>
+    internal string[] GetDiscoveryPath(URL url)
+    {
+        List<string> path = new() { url.Url };
+        HashSet<string> seen = new(StringComparer.Ordinal) { url.Url };
+        URL current = url;
+        while (true)
+        {
+            string[] from = current.GetLinksFrom();
+            if (from.Length == 0 || !seen.Add(from[0]))
+                break;
+            path.Add(from[0]);
+
+            URL? parent;
+            lock (_sync)
+            {
+                _index.TryGetValue(from[0], out parent);
+            }
+            if (parent == null)
+                break;
+            current = parent;
+        }
+        path.Reverse();
+        return path.ToArray();
+    }
+
     /// <summary>Number of URLs known so far (including ones the grid has not been given yet).</summary>
     public int Count()
     {
