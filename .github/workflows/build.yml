@@ -11,17 +11,17 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # A push to the main branch is released only when its last commit message contains [release]
+  # A push to the main branch is released only when its last commit message contains [release X.Y.Z]
   # (any capitalisation). Every other push, and every pull request, is only built and tested.
-  IS_RELEASE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[release]') }}
+  # (contains() matches the opening "[release", so a missing version is reported as an error, not ignored.)
+  IS_RELEASE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[release') }}
 
 jobs:
-  # The next version is the latest release tag with the minor number raised by one:
-  # v1.4.0 -> 1.5.0. With no tag yet it starts at 1.1.0. To change the major number, create a
-  # tag by hand (git tag v2.0.0 && git push origin v2.0.0); the next build then releases 2.1.0.
-  # It is worked out once here so that every platform build gets the same number.
+  # The release version is written by hand in the commit message: "[release 1.5.0]". It is read once
+  # here so that every platform build gets the same number. A "[release]" without a valid version, or
+  # a version whose tag already exists, fails the build before anything is published.
   version:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     outputs:
       release_version: ${{ steps.next.outputs.version }}
     steps:
@@ -29,17 +29,24 @@ jobs:
         with:
           fetch-tags: true
 
-      - name: Next version
+      - name: Release version from the commit message
         id: next
         if: env.IS_RELEASE == 'true'
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          latest=$(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
-          if [[ "$latest" =~ ^v([0-9]+)\.([0-9]+)\.[0-9]+$ ]]; then
-            version="${BASH_REMATCH[1]}.$((BASH_REMATCH[2] + 1)).0"
+          shopt -s nocasematch
+          if [[ "$MESSAGE" =~ \[release[[:space:]]+v?([0-9]+\.[0-9]+\.[0-9]+)\] ]]; then
+            version="${BASH_REMATCH[1]}"
           else
-            version="1.1.0"
+            echo "::error::The commit message has [release] but no version. Use the form [release 1.5.0]."
+            exit 1
           fi
-          echo "Latest tag: '$latest' -> building $version"
+          if git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then
+            echo "::error::Release v$version already exists. Choose a higher version."
+            exit 1
+          fi
+          echo "Releasing $version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
   build:
@@ -97,7 +104,7 @@ jobs:
           dotnet publish WebCrawler/WebCrawler.csproj --configuration Release --runtime ${{ matrix.rid }} --self-contained ${{ matrix.self_contained }} --output publish "${extra[@]}"
 
       - name: Zip (Windows)
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && env.IS_RELEASE == 'true'
         shell: pwsh
         run: |
           $name = if ($env:RELEASE_VERSION) { "WebCrawler-$env:RELEASE_VERSION-win.zip" } else { "WebCrawler-win.zip" }
@@ -108,7 +115,7 @@ jobs:
       # It is signed ad hoc (no developer account): enough to start, but a downloaded copy is still quarantined by
       # Gatekeeper, so the first start needs right-click > Open (see README).
       - name: Create .app and zip (macOS)
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && env.IS_RELEASE == 'true'
         run: |
           version="${RELEASE_VERSION:-1.0.0}"
           app="WebCrawler.app"
@@ -138,7 +145,9 @@ jobs:
           echo "ZIP_NAME=$name" >> "$GITHUB_ENV"
 
       # The zips are kept as downloadable build artifacts; the release job below attaches them to a release.
+      # Only release builds make zips, so only they upload anything.
       - uses: actions/upload-artifact@v7
+        if: env.IS_RELEASE == 'true'
         with:
           name: WebCrawler-${{ matrix.name }}
           path: ${{ env.ZIP_NAME }}
@@ -146,7 +155,7 @@ jobs:
   release:
     needs: [version, build]
     if: needs.version.outputs.release_version != ''
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: write # lets the release step create a release and its tag
       actions: read   # lets it download the build artifacts of this run

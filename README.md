@@ -145,21 +145,25 @@ few at a time (worker threads never touch the window), so a fast crawl never fre
 and macOS and keeps each build as a downloadable artifact: `WebCrawler-win.zip` (needs the .NET 10 Runtime) and
 `WebCrawler-macos-arm64.zip` / `WebCrawler-macos-x64.zip` (a self-contained `WebCrawler.app` for Apple silicon and Intel Macs).
 
-**To publish a release,** put `[release]` in the message of the last commit of the push:
+Ordinary builds only build and test; they do not produce any artifacts. Artifacts are made only for releases.
+
+**To publish a release,** put `[release X.Y.Z]` with the version you want in the message of the last commit of the push:
 
 ```
-git commit -m "Add CSV export [release]"
+git commit -m "Add CSV export [release 1.5.0]"
 git push
 ```
 
-The builds then also create a GitHub release. Its version is the latest release tag with the minor number raised by one
-(`v1.4.0` becomes `1.5.0`; the first release is `1.1.0`). The release, named `WebCrawler 1.5.0`, has
-`WebCrawler-1.5.0-win.zip`, `WebCrawler-1.5.0-macos-arm64.zip` and `WebCrawler-1.5.0-macos-x64.zip` attached and release
-notes generated from the commits since the previous release.
-Only the last commit's message is checked, so with several commits in one push the marker must be in the last one.
+The builds then also create a GitHub release with exactly that version. The release, named `WebCrawler 1.5.0`, is tagged
+`v1.5.0`, has `WebCrawler-1.5.0-win.zip`, `WebCrawler-1.5.0-macos-arm64.zip` and `WebCrawler-1.5.0-macos-x64.zip`
+attached, and has release notes generated from the commits since the previous release.
 
-To start a new major version, create a tag by hand (`git tag v2.0.0`, `git push origin v2.0.0`); the next release is
-then `2.1.0`.
+- The version must have three numbers (`1.5.0`); an optional `v` in front (`[release v1.5.0]`) is accepted, and the marker
+  is not case sensitive.
+- Only the last commit's message is checked, so with several commits in one push the marker must be in the last one.
+- The build fails, and nothing is published, if the marker has no valid version (`[release]` alone) or if a release with
+  that version already exists. Pick a higher version and push again.
+- Nothing chooses the version for you, so look at the latest release first and go up from it.
 
 The Windows zip needs the .NET 10 Runtime on the target machine. The macOS app is signed ad hoc only (there is no Apple
 developer account), so macOS blocks it the first time it is opened after a download: right-click `WebCrawler.app`, choose
