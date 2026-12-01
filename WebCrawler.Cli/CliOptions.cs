@@ -13,24 +13,26 @@ public sealed class CliOptions
         address ended in an error, 1 when there were errors, 2 for a bad command line.
 
         Options:
-          url                   Address to start from; it defines which addresses count as part of the site.
-          -i <file>             Read addresses from a text file, one per line.
-          -d <n>                Maximum depth of link following (default 1).
-          -n <n>                Measurements per address (default 1).
-          -t, --threads <n>     Number of simultaneous requests (default 10).
-          --delay <ms>          Least time between two requests to the same site (default 0 = none).
-          --user-agent <text>   User-Agent header to send.
-          --exclude <text>      Skip addresses containing this text (can be repeated).
-          --cookie <NAME=VALUE> Cookie to send with every request (can be repeated).
-          -o <file>             Save the report to a file instead of printing it: CSV for .csv, tab-separated
-                                otherwise. %d in the name becomes today's date (yyyyMMdd). "-o console" prints it.
-          -s, --status <list>   Only list addresses with these statuses (comma separated, can be repeated):
-                                Done, Redirected, Warning, Error, External, Skipped. Applies to the table or the
-                                report file; the summary and the error list always cover the whole scan.
-          --no-fail             Exit with 0 even when there are errors.
-          -q, --quiet           No progress lines on the error output.
-          -h, --help            Show this text.
-          --version             Show the version.
+          url                       Address to start from; it defines which addresses count as part of the site.
+          -i, --input <file>        Read addresses from a text file, one per line. The list is checked with HEAD
+                            requests only (quick scan, no links followed) unless --full is given.
+          -d, --depth <n>           Maximum depth of link following (default 1).
+          -n, --measurements <n>    Measurements per address (default 1).
+          -t, --threads <n>         Number of simultaneous requests (default 10).
+          --delay <ms>              Least time between two requests to the same site (default 0 = none).
+          --user-agent <text>       User-Agent header to send.
+          --exclude <text>          Skip addresses containing this text (can be repeated).
+          --cookie <NAME=VALUE>     Cookie to send with every request (can be repeated).
+          -o, --output <file>       Save the report to a file instead of printing it: CSV for .csv, tab-separated
+                                    otherwise. %d in the name becomes today's date (yyyyMMdd). "-o console" prints it.
+          -s, --status <list>       Only list addresses with these statuses (comma separated, can be repeated):
+                                    Done, Redirected, Warning, Error, External, Skipped. Applies to the table or the
+                                    report file; the summary and the error list always cover the whole scan.
+          --full                    With -i: request every page completely and follow its links, like a scan from a start address.
+          --no-fail                 Exit with 0 even when there are errors.
+          -q, --quiet               No progress lines on the error output.
+          -h, --help                Show this text.
+          --version                 Show the version.
         """;
 
     public const int DefaultDepth = 1;
@@ -52,6 +54,12 @@ public sealed class CliOptions
 
     /// <summary>Only addresses with one of these statuses are listed; null = all.</summary>
     public HashSet<URLStatus>? Statuses { get; private set; }
+
+    /// <summary>With an address list (-i): GET requests and link following instead of the quick HEAD-only check.</summary>
+    public bool Full { get; private set; }
+
+    /// <summary>An address list is checked as it is: HEAD requests only and no links followed, unless <see cref="Full"/> says otherwise.</summary>
+    public bool QuickScan => UrlFile != null && !Full;
 
     public bool NoFail { get; private set; }
     public bool Quiet { get; private set; }
@@ -80,6 +88,9 @@ public sealed class CliOptions
                 case "--version":
                     options.ShowVersion = true;
                     break;
+                case "--full":
+                    options.Full = true;
+                    break;
                 case "--no-fail":
                     options.NoFail = true;
                     break;
@@ -88,14 +99,16 @@ public sealed class CliOptions
                     options.Quiet = true;
                     break;
                 case "-i":
+                case "--input":
                     options.UrlFile = Value() ?? "";
                     if (options.UrlFile == "")
-                        return "No file specified for option '-i'.";
+                        return "No file specified for option '" + arg + "'.";
                     break;
                 case "-o":
+                case "--output":
                     options.OutputFile = Value();
                     if (string.IsNullOrEmpty(options.OutputFile))
-                        return "No file specified for option '-o'.";
+                        return "No file specified for option '" + arg + "'.";
                     if (options.OutputFile == "console")
                         options.OutputFile = null;
                     else
@@ -115,13 +128,15 @@ public sealed class CliOptions
                     }
                     break;
                 case "-d":
+                case "--depth":
                     if (!TryInt(Value(), 0, 100, out int depth))
-                        return "Option '-d' needs a number from 0 to 100.";
+                        return "Option '" + arg + "' needs a number from 0 to 100.";
                     options.Depth = depth;
                     break;
                 case "-n":
+                case "--measurements":
                     if (!TryInt(Value(), 1, 100, out int measurements))
-                        return "Option '-n' needs a number from 1 to 100.";
+                        return "Option '" + arg + "' needs a number from 1 to 100.";
                     options.Measurements = measurements;
                     break;
                 case "-t":

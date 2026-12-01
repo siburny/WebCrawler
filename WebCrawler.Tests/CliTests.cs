@@ -42,6 +42,31 @@ public class CliOptionsTests
     }
 
     [Fact]
+    public void QuickScanOnlyForAnAddressList()
+    {
+        Parse(out CliOptions o, "https://example.com/");
+        Assert.False(o.QuickScan);
+        Parse(out o, "-i", "list.txt");
+        Assert.True(o.QuickScan);
+        Parse(out o, "-i", "list.txt", "--full");
+        Assert.False(o.QuickScan);
+    }
+
+    [Fact]
+    public void EveryShortSwitchHasAFullName()
+    {
+        Assert.Null(Parse(out CliOptions o, "--depth", "3", "--measurements", "2", "--threads", "8", "--input", "list.txt",
+            "--output", "out.csv", "--status", "error", "--quiet"));
+        Assert.Equal(3, o.Depth);
+        Assert.Equal(2, o.Measurements);
+        Assert.Equal(8, o.Threads);
+        Assert.Equal("list.txt", o.UrlFile);
+        Assert.Equal("out.csv", o.OutputFile);
+        Assert.NotNull(o.Statuses);
+        Assert.True(o.Quiet);
+    }
+
+    [Fact]
     public void WithoutOutputSwitchTheReportGoesToTheConsole()
     {
         Assert.Null(Parse(out CliOptions o, "https://example.com/"));
@@ -130,6 +155,49 @@ public class CliRunnerTests : IClassFixture<TestServer>
         Assert.Contains("Errors (", result.stdout);
         Assert.Contains(server.BaseUrl + "missing", result.stdout);
         Assert.Contains("found on: " + server.BaseUrl, result.stdout);
+    }
+
+    [Fact]
+    public async Task AddressListIsCheckedWithHeadRequestsOnly()
+    {
+        TestServer own = new TestServer();
+        await own.InitializeAsync();
+        string list = Path.Combine(Path.GetTempPath(), "webcrawler-list-" + Guid.NewGuid().ToString("N") + ".txt");
+        File.WriteAllText(list, own.BaseUrl + "few" + Environment.NewLine);
+        try
+        {
+            var result = await Run("--quiet", "-i", list);
+
+            Assert.Equal(CliRunner.ExitOk, result.code);
+            Assert.Contains("URLs crawled: 1", result.stdout); // the links of /few were not followed
+            Assert.Equal(new[] { "HEAD /few" }, own.Requests.ToArray());
+        }
+        finally
+        {
+            File.Delete(list);
+            await own.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task FullChecksTheListLikeAStartAddress()
+    {
+        TestServer own = new TestServer();
+        await own.InitializeAsync();
+        string list = Path.Combine(Path.GetTempPath(), "webcrawler-list-" + Guid.NewGuid().ToString("N") + ".txt");
+        File.WriteAllText(list, own.BaseUrl + "few" + Environment.NewLine);
+        try
+        {
+            var result = await Run("--quiet", "--full", "-i", list);
+
+            Assert.Contains("URLs crawled: 4", result.stdout);
+            Assert.Contains("GET /few", own.Requests);
+        }
+        finally
+        {
+            File.Delete(list);
+            await own.DisposeAsync();
+        }
     }
 
     [Fact]

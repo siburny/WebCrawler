@@ -105,16 +105,17 @@ below decide, so a scan behaves the same on every machine. Unlike the window pro
 | Option | Meaning |
 | --- | --- |
 | `url` | Address to start from; it defines which addresses count as part of the site. |
-| `-i <file>` | Read addresses from a text file, one per line. |
-| `-d <n>` | Maximum depth of link following (default 1: the start page and the pages it links to). |
-| `-n <n>` | Measurements per address (default 1). |
+| `-i`, `--input <file>` | Read addresses from a text file, one per line. The list is checked with `HEAD` requests only (quick scan: no pages are read, no links followed, `-d` has no effect) unless `--full` is given. |
+| `--full` | With `-i`: request every page completely and follow its links, like a scan from a start address. |
+| `-d`, `--depth <n>` | Maximum depth of link following (default 1: the start page and the pages it links to). |
+| `-n`, `--measurements <n>` | Measurements per address (default 1). |
 | `-q` | Quick scan (`HEAD` requests only). |
 | `-t`, `--threads <n>` | Number of simultaneous requests (default 10). |
 | `--delay <ms>` | Least time between two requests to the same site (default 0 = none). |
 | `--user-agent <text>` | The `User-Agent` header. |
 | `--exclude <text>` | Skip addresses containing this text; can be repeated. |
 | `--cookie <NAME=VALUE>` | A cookie sent with every request; can be repeated. |
-| `-o <file>` | Save the report to a file instead of printing it (CSV for `.csv`, otherwise tab-separated; `%d` = today's date). `-o console` prints it. |
+| `-o`, `--output <file>` | Save the report to a file instead of printing it (CSV for `.csv`, otherwise tab-separated; `%d` = today's date). `-o console` prints it. |
 | `-s`, `--status <list>` | Only list addresses with these statuses (comma separated, repeatable): `Done`, `Redirected`, `Warning`, `Error`, `External`, `Skipped`. It filters the table or the report file; the summary and the error list still cover the whole scan. |
 | `--no-fail` | Exit with 0 even when there are errors. |
 | `-q`, `--quiet` | No progress lines. |
