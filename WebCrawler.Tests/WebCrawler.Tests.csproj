@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\WebCrawler.Core\WebCrawler.Core.csproj" />
+    <ProjectReference Include="..\WebCrawler.Cli\WebCrawler.Cli.csproj" />
   </ItemGroup>
 
 </Project>

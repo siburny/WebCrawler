@@ -88,6 +88,47 @@ WebCrawler [options] [url]
 
 Example: `WebCrawler -d 3 -o report-%d.csv https://example.com/`
 
+## Command-line program (Linux, for CI/CD)
+
+`webcrawler` is a separate program with no window and nothing but the .NET runtime inside it (the release has a single
+self-contained file for `linux-x64` and `linux-arm64`, `webcrawler-cli-<version>-linux-<arch>.tar.gz`). It also builds and runs on
+Windows and macOS: `dotnet run --project WebCrawler.Cli -- <options>`.
+
+```
+webcrawler [options] [url]
+```
+
+The first line of the output is the program's name and version (`WebCrawler 1.9.0`). Without `-o` the results are printed to the console: a table of every address, then the summary of the scan (the same
+numbers as the **Report** button) and the list of errors with the page each was found on. Progress goes to the error
+output every few seconds (`--quiet` turns it off). The program's settings file is not read: the defaults and the options
+below decide, so a scan behaves the same on every machine. Unlike the window program it defaults to depth 1, 10 connections and no delay between requests; use `--delay` to be gentler on a site.
+
+| Option | Meaning |
+| --- | --- |
+| `url` | Address to start from; it defines which addresses count as part of the site. |
+| `-i <file>` | Read addresses from a text file, one per line. |
+| `-d <n>` | Maximum depth of link following (default 1: the start page and the pages it links to). |
+| `-n <n>` | Measurements per address (default 1). |
+| `-q` | Quick scan (`HEAD` requests only). |
+| `-t`, `--threads <n>` | Number of simultaneous requests (default 10). |
+| `--delay <ms>` | Least time between two requests to the same site (default 0 = none). |
+| `--user-agent <text>` | The `User-Agent` header. |
+| `--exclude <text>` | Skip addresses containing this text; can be repeated. |
+| `--cookie <NAME=VALUE>` | A cookie sent with every request; can be repeated. |
+| `-o <file>` | Save the report to a file instead of printing it (CSV for `.csv`, otherwise tab-separated; `%d` = today's date). `-o console` prints it. |
+| `--no-fail` | Exit with 0 even when there are errors. |
+| `--quiet` | No progress lines. |
+| `--version`, `-h`, `--help` | Version, usage. |
+
+Exit codes: `0` no address ended in an error, `1` at least one did, `2` bad command line or unreadable/unwritable file, `130`
+the scan was interrupted (Ctrl+C or the termination signal of the CI job; what was found so far is still printed).
+
+Example for a pipeline step that fails when the site has a broken link:
+
+```
+./webcrawler -o report.csv https://staging.example.com/
+```
+
 ## Settings
 
 Settings are stored as JSON, in `config.json` next to the program if such a file exists (a portable copy keeps its own
@@ -132,6 +173,7 @@ A `config.json` that cannot be read is renamed to `config.json.bad` and the defa
 | Project | Contents |
 | --- | --- |
 | `WebCrawler` | The [Avalonia](https://avaloniaui.net/) application (`Views/` holds the AXAML windows, `ViewModels/` their MVVM view models, built with CommunityToolkit.Mvvm): main window with the results grid, Settings, Link Information and Find windows, report export. |
+| `WebCrawler.Cli` | The command-line program (`CliOptions` reads the arguments, `CliRunner` runs the scan and prints the results). |
 | `WebCrawler.Core` | The crawler, with no user interface: `Crawler` (asynchronous workers), `URLCollection` (the list of addresses and the work queue), `Settings`. Uses [AngleSharp](https://anglesharp.github.io/) to read pages. |
 | `WebCrawler.Tests` | xUnit tests, including crawls of a scripted local web server (redirects, errors, encodings, stopping). |
 

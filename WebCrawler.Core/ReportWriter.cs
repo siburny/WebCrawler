@@ -49,6 +49,29 @@ public static class ReportWriter
         }
     }
 
+    /// <summary>Basic statistics of a finished scan as text (the Report message box and the command-line summary).</summary>
+    public static string Summary(IReadOnlyList<URL> urls, TimeSpan runTime)
+    {
+        StringBuilder sb = new();
+        sb.AppendLine($"URLs crawled: {urls.Count}");
+        sb.AppendLine($"Total run time: {runTime:hh\\:mm\\:ss}");
+        sb.AppendLine();
+        sb.AppendLine("By status:");
+        foreach (var group in urls.GroupBy(u => u.Status).OrderBy(g => g.Key))
+            sb.AppendLine($"  {group.Key}: {group.Count()}");
+
+        var timed = urls.Where(u => u.TimeTakenAttempts > 0).ToList();
+        var sized = urls.Where(u => u.ContentLength.HasValue).ToList();
+        sb.AppendLine();
+        sb.AppendLine(timed.Count > 0
+            ? $"Average response time: {timed.Average(u => u.TimeTaken):N0} ms ({timed.Count} URLs)"
+            : "Average response time: n/a");
+        sb.Append(sized.Count > 0
+            ? $"Average content length: {sized.Average(u => u.ContentLength!.Value):N0} bytes ({sized.Count} URLs)"
+            : "Average content length: n/a");
+        return sb.ToString();
+    }
+
     private static string FormatStatusCode(URL url)
     {
         return url.StatusCode.HasValue ? url.StatusCode.Value.ToString(CultureInfo.InvariantCulture) : "";

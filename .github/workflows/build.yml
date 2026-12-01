@@ -20,7 +20,7 @@ jobs:
   # The release version is the name of the pushed tag (v1.8.0 -> 1.8.0). It is read once here so that
   # every platform build gets the same number. A tag that is not vX.Y.Z, or that is not on the main
   # branch, fails the build before anything is published.
-  # It also chooses the platforms: a release is built for Windows and both Macs, every other build
+  # It also chooses the platforms: a release is built for Windows, both Macs and Linux (command line only), every other build
   # (a push to the main branch, a pull request) only for Windows.
   version:
     runs-on: ubuntu-26.04
@@ -36,12 +36,15 @@ jobs:
         id: platforms
         run: |
           # Windows: framework-dependent (needs the .NET 10 Runtime).
-          win='{"name":"win-x64","os":"windows-latest","rid":"win-x64","self_contained":false}'
+          win='{"name":"win-x64","os":"windows-latest","rid":"win-x64","self_contained":false,"project":"WebCrawler/WebCrawler.csproj"}'
           # macOS: self-contained .app bundles (one for Apple silicon, one for Intel Macs).
-          arm='{"name":"macos-arm64","os":"macos-latest","rid":"osx-arm64","self_contained":true}'
-          intel='{"name":"macos-x64","os":"macos-latest","rid":"osx-x64","self_contained":true}'
+          arm='{"name":"macos-arm64","os":"macos-latest","rid":"osx-arm64","self_contained":true,"project":"WebCrawler/WebCrawler.csproj"}'
+          intel='{"name":"macos-x64","os":"macos-latest","rid":"osx-x64","self_contained":true,"project":"WebCrawler/WebCrawler.csproj"}'
+          # Linux: the command-line program only (no window), one self-contained file, for CI/CD pipelines.
+          lx64='{"name":"linux-x64","os":"ubuntu-26.04","rid":"linux-x64","self_contained":true,"project":"WebCrawler.Cli/WebCrawler.Cli.csproj"}'
+          larm='{"name":"linux-arm64","os":"ubuntu-26.04","rid":"linux-arm64","self_contained":true,"project":"WebCrawler.Cli/WebCrawler.Cli.csproj"}'
           if [ "$IS_RELEASE" = "true" ]; then
-            echo "matrix=[$win,$arm,$intel]" >> "$GITHUB_OUTPUT"
+            echo "matrix=[$win,$arm,$intel,$lx64,$larm]" >> "$GITHUB_OUTPUT"
           else
             echo "matrix=[$win]" >> "$GITHUB_OUTPUT"
           fi
@@ -90,10 +93,10 @@ jobs:
           if [ -n "$RELEASE_VERSION" ]; then extra+=("-p:Version=$RELEASE_VERSION"); fi
           dotnet build WebCrawler.sln --configuration Release --no-restore "${extra[@]}"
 
-      # The tests run on this machine's architecture, so the Intel Mac build (which only differs in its
-      # publish target) is not tested a second time.
+      # The tests run on this machine's architecture, so the builds that only differ in their publish
+      # target (Intel Mac, Linux arm64) are not tested a second time.
       - name: Test
-        if: matrix.name != 'macos-x64'
+        if: matrix.name != 'macos-x64' && matrix.name != 'linux-arm64'
         run: dotnet test WebCrawler.sln --configuration Release --no-build
 
       - name: Publish
@@ -101,7 +104,7 @@ jobs:
         run: |
           extra=()
           if [ -n "$RELEASE_VERSION" ]; then extra+=("-p:Version=$RELEASE_VERSION"); fi
-          dotnet publish WebCrawler/WebCrawler.csproj --configuration Release --runtime ${{ matrix.rid }} --self-contained ${{ matrix.self_contained }} --output publish "${extra[@]}"
+          dotnet publish ${{ matrix.project }} --configuration Release --runtime ${{ matrix.rid }} --self-contained ${{ matrix.self_contained }} --output publish "${extra[@]}"
 
       - name: Zip (Windows)
         if: runner.os == 'Windows' && env.IS_RELEASE == 'true'
@@ -110,6 +113,14 @@ jobs:
           $name = if ($env:RELEASE_VERSION) { "WebCrawler-$env:RELEASE_VERSION-win.zip" } else { "WebCrawler-win.zip" }
           Compress-Archive -Path publish\* -DestinationPath $name
           Add-Content $env:GITHUB_ENV "ZIP_NAME=$name"
+
+      # The Linux program is a single file; a tar.gz keeps its executable permission.
+      - name: Pack (Linux)
+        if: runner.os == 'Linux' && env.IS_RELEASE == 'true'
+        run: |
+          name="webcrawler-cli-$RELEASE_VERSION-${{ matrix.name }}.tar.gz"
+          tar -czf "$name" -C publish webcrawler
+          echo "ZIP_NAME=$name" >> "$GITHUB_ENV"
 
       # A macOS app is a folder (WebCrawler.app) with the program in Contents/MacOS and an Info.plist next to it.
       # It is signed ad hoc (no developer account): enough to start, but a downloaded copy is still quarantined by
@@ -186,4 +197,4 @@ jobs:
           else
             notes=(--generate-notes)
           fi
-          gh release create "$GITHUB_REF_NAME" artifacts/*/*.zip --verify-tag --title "WebCrawler $RELEASE_VERSION" "${notes[@]}"
+          gh release create "$GITHUB_REF_NAME" artifacts/*/* --verify-tag --title "WebCrawler $RELEASE_VERSION" "${notes[@]}"
