@@ -30,7 +30,8 @@ public sealed class CliOptions
                                     report file; the summary and the error list always cover the whole scan.
           --full                    With -i: request every page completely and follow its links, like a scan from a start address.
           --no-fail                 Exit with 0 even when there are errors.
-          -q, --quiet               No progress lines on the error output.
+          -q, --quiet               No progress lines, and no table of addresses on the console: only the summary and
+                            the errors. A report file given with -o is still written.
           -h, --help                Show this text.
           --version                 Show the version.
         """;

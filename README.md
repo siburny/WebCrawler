@@ -99,7 +99,7 @@ webcrawler [options] [url]
 
 The first line of the output is the program's name and version (`WebCrawler 1.9.0`). Without `-o` the results are printed to the console: a table of every address, then the summary of the scan (the same
 numbers as the **Report** button) and the list of errors with the page each was found on. Progress goes to the error
-output every few seconds (`-q` turns it off). The program's settings file is not read: the defaults and the options
+output every few seconds (`-q` turns it off, and also leaves out the table). The program's settings file is not read: the defaults and the options
 below decide, so a scan behaves the same on every machine. Unlike the window program it defaults to depth 1, 10 connections and no delay between requests; use `--delay` to be gentler on a site.
 
 | Option | Meaning |
@@ -118,7 +118,7 @@ below decide, so a scan behaves the same on every machine. Unlike the window pro
 | `-o`, `--output <file>` | Save the report to a file instead of printing it (CSV for `.csv`, otherwise tab-separated; `%d` = today's date). `-o console` prints it. |
 | `-s`, `--status <list>` | Only list addresses with these statuses (comma separated, repeatable): `Done`, `Redirected`, `Warning`, `Error`, `External`, `Skipped`. It filters the table or the report file; the summary and the error list still cover the whole scan. |
 | `--no-fail` | Exit with 0 even when there are errors. |
-| `-q`, `--quiet` | No progress lines. |
+| `-q`, `--quiet` | No progress lines and no table of addresses on the console: only the summary and the errors. A report file given with `-o` is still written. |
 | `--version`, `-h`, `--help` | Version, usage. |
 
 Exit codes: `0` no address ended in an error, `1` at least one did, `2` bad command line or unreadable/unwritable file, `130`

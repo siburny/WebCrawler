@@ -149,7 +149,7 @@ public class CliRunnerTests : IClassFixture<TestServer>
     [Fact]
     public async Task ErrorsGiveExitCode1AndAreListed()
     {
-        var result = await Run("--delay", "0", "--quiet", server.BaseUrl);
+        var result = await Run("--delay", "0", server.BaseUrl);
 
         Assert.Equal(CliRunner.ExitErrorsFound, result.code);
         Assert.Contains("Errors (", result.stdout);
@@ -166,7 +166,7 @@ public class CliRunnerTests : IClassFixture<TestServer>
         File.WriteAllText(list, own.BaseUrl + "few" + Environment.NewLine);
         try
         {
-            var result = await Run("--quiet", "-i", list);
+            var result = await Run("-i", list);
 
             Assert.Equal(CliRunner.ExitOk, result.code);
             Assert.Contains("URLs crawled: 1", result.stdout); // the links of /few were not followed
@@ -188,7 +188,7 @@ public class CliRunnerTests : IClassFixture<TestServer>
         File.WriteAllText(list, own.BaseUrl + "few" + Environment.NewLine);
         try
         {
-            var result = await Run("--quiet", "--full", "-i", list);
+            var result = await Run("--full", "-i", list);
 
             Assert.Contains("URLs crawled: 4", result.stdout);
             Assert.Contains("GET /few", own.Requests);
@@ -203,7 +203,7 @@ public class CliRunnerTests : IClassFixture<TestServer>
     [Fact]
     public async Task DefaultsToDepthOneTenThreadsAndNoDelay()
     {
-        await Run("--quiet", server.BaseUrl + "few");
+        await Run(server.BaseUrl + "few");
 
         Assert.Equal(1, Settings.Instance.MaxDepth);
         Assert.Equal(10, Settings.Instance.MaxProcesses);
@@ -211,9 +211,38 @@ public class CliRunnerTests : IClassFixture<TestServer>
     }
 
     [Fact]
+    public async Task QuietLeavesOutTheTableButKeepsSummaryAndErrors()
+    {
+        var result = await Run("--quiet", server.BaseUrl);
+
+        Assert.DoesNotContain("Time Taken", result.stdout);
+        Assert.DoesNotContain(new string('-', ReportWriter.ConsoleTableWidth), result.stdout);
+        Assert.Contains("URLs crawled:", result.stdout);
+        Assert.Contains("Errors (", result.stdout);
+        Assert.Equal(CliRunner.ExitErrorsFound, result.code);
+    }
+
+    [Fact]
+    public async Task QuietStillWritesTheReportFile()
+    {
+        string file = Path.Combine(Path.GetTempPath(), "webcrawler-cli-" + Guid.NewGuid().ToString("N") + ".csv");
+        try
+        {
+            var result = await Run("--quiet", "-o", file, server.BaseUrl + "few");
+
+            Assert.Contains(server.BaseUrl + "ok2", File.ReadAllText(file));
+            Assert.Contains("URLs crawled: 4", result.stdout);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
     public async Task NameAndVersionComeFirst()
     {
-        var result = await Run("--delay", "0", "--quiet", server.BaseUrl + "few");
+        var result = await Run("--delay", "0", server.BaseUrl + "few");
 
         Assert.StartsWith(CliRunner.Banner + Environment.NewLine, result.stdout);
         Assert.Matches(@"^WebCrawler \d+\.\d+\.\d+", result.stdout);
@@ -222,7 +251,7 @@ public class CliRunnerTests : IClassFixture<TestServer>
     [Fact]
     public async Task ResultsGoToTheConsoleWhenNoOutputFileIsGiven()
     {
-        var result = await Run("--delay", "0", "--quiet", server.BaseUrl + "few");
+        var result = await Run("--delay", "0", server.BaseUrl + "few");
 
         Assert.Equal(CliRunner.ExitOk, result.code);
         Assert.Contains("HTTP", result.stdout); // the table header
@@ -236,7 +265,7 @@ public class CliRunnerTests : IClassFixture<TestServer>
         string file = Path.Combine(Path.GetTempPath(), "webcrawler-cli-" + Guid.NewGuid().ToString("N") + ".csv");
         try
         {
-            var result = await Run("--delay", "0", "--quiet", "-o", file, server.BaseUrl + "few");
+            var result = await Run("--delay", "0", "-o", file, server.BaseUrl + "few");
 
             Assert.Equal(CliRunner.ExitOk, result.code);
             Assert.Contains(server.BaseUrl + "ok2", File.ReadAllText(file));
@@ -252,7 +281,7 @@ public class CliRunnerTests : IClassFixture<TestServer>
     [Fact]
     public async Task StatusFilterLimitsTheTable()
     {
-        var result = await Run("--quiet", "--no-fail", "--status", "error", server.BaseUrl);
+        var result = await Run("--no-fail", "--status", "error", server.BaseUrl);
 
         string table = result.stdout.Substring(0, result.stdout.IndexOf("URLs crawled"));
         Assert.Contains(server.BaseUrl + "missing", table);
@@ -263,7 +292,7 @@ public class CliRunnerTests : IClassFixture<TestServer>
     [Fact]
     public async Task SeparatorFollowsTheTable()
     {
-        var result = await Run("--quiet", server.BaseUrl + "few");
+        var result = await Run(server.BaseUrl + "few");
 
         Assert.Contains(new string('-', ReportWriter.ConsoleTableWidth) + Environment.NewLine + Environment.NewLine + "URLs crawled", result.stdout);
     }
@@ -271,7 +300,7 @@ public class CliRunnerTests : IClassFixture<TestServer>
     [Fact]
     public async Task SaysSoWhenTheStatusFilterMatchesNothing()
     {
-        var result = await Run("--quiet", "--status", "error", server.BaseUrl + "few");
+        var result = await Run("--status", "error", server.BaseUrl + "few");
 
         Assert.Equal(CliRunner.ExitOk, result.code);
         Assert.Contains("No addresses with status Error were found.", result.stdout);
@@ -288,7 +317,7 @@ public class CliRunnerTests : IClassFixture<TestServer>
     [Fact]
     public async Task NoMessageWhenTheFilterMatchesSomething()
     {
-        var result = await Run("--quiet", "--status", "done", server.BaseUrl + "few");
+        var result = await Run("--status", "done", server.BaseUrl + "few");
 
         Assert.DoesNotContain("were found", result.stdout);
     }
@@ -296,7 +325,7 @@ public class CliRunnerTests : IClassFixture<TestServer>
     [Fact]
     public async Task NoFailIgnoresErrorsInTheExitCode()
     {
-        var result = await Run("--delay", "0", "--quiet", "--no-fail", server.BaseUrl);
+        var result = await Run("--delay", "0", "--no-fail", server.BaseUrl);
 
         Assert.Equal(CliRunner.ExitOk, result.code);
         Assert.Contains("Errors (", result.stdout);
@@ -314,7 +343,7 @@ public class CliRunnerTests : IClassFixture<TestServer>
     [Fact]
     public async Task ExcludeSkipsMatchingAddresses()
     {
-        var result = await Run("--delay", "0", "--quiet", "--exclude", "/missing", "--exclude", "/boom", "--no-fail", server.BaseUrl);
+        var result = await Run("--delay", "0", "--exclude", "/missing", "--exclude", "/boom", "--no-fail", server.BaseUrl);
 
         Assert.Contains("Skipped", result.stdout);
         Assert.DoesNotContain("  404 ", result.stdout);

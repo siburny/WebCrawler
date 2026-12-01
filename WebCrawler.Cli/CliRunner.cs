@@ -85,7 +85,7 @@ public static class CliRunner
 
         URL[] listed = options.Statuses == null ? urls : urls.Where(u => options.Statuses.Contains(u.Status)).ToArray();
 
-        if (options.OutputFile == null)
+        if (options.OutputFile == null && !options.Quiet)
         {
             ReportWriter.WriteConsole(listed, stdout);
             if (listed.Length == 0 && options.Statuses != null)
@@ -99,7 +99,7 @@ public static class CliRunner
             stdout.WriteLine(new string('-', ReportWriter.ConsoleTableWidth));
             stdout.WriteLine();
         }
-        else
+        else if (options.OutputFile != null)
         {
             try
             {
