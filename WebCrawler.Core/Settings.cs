@@ -76,7 +76,7 @@ public sealed class Settings
         ExcludeRules = new List<string>();
         WarnOnRedirect = false;
         HighlightRules = new List<SettingsHighlightRule>();
-        RequestDelayMs = 250;
+        RequestDelayMs = 100;
         UserAgent = "";
         Cookies = "";
         RecentUrls = new List<string>();

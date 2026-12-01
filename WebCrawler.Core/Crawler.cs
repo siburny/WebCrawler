@@ -328,7 +328,7 @@ public sealed class Crawler : IDisposable
         };
 
         // The timeout covers the wait for the response headers (the body is read afterwards, see ReadBodyAsync).
-        return new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(60) };
+        return new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(20) };
     }
 
     /// <summary>

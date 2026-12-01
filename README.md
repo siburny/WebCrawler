@@ -148,7 +148,7 @@ settings), otherwise in the user's settings folder:
 | `MaxDepth` | 5 | How many links deep from the starting address pages are searched for further links. |
 | `MaxMeasurements` | 1 | How many times each address is requested (the shown time is the average). |
 | `QuickScan` | false | Use `HEAD` requests only. |
-| `RequestDelayMs` | 250 | Least time in milliseconds between two requests to the same site, however many connections are used (250 = at most 4 requests per second). 0 removes the limit. |
+| `RequestDelayMs` | 100 | Least time in milliseconds between two requests to the same site, however many connections are used (100 = at most 10 requests per second). 0 removes the limit. |
 | `UserAgent` | empty | The `User-Agent` header to send. Empty means `Mozilla/5.0 (compatible; Lindblad Automation WebCrawler/<version>)`. |
 | `Cookies` | empty | Cookies sent with every request, one `NAME=VALUE` per line (a pasted `a=1; b=2` works too). Set in the Settings window; stored as plain text in the config file. |
 | `RecentUrls` | none | The last 10 starting addresses a scan was started from, newest first. They fill the dropdown of the URL box; the program keeps this list itself. |
@@ -167,6 +167,7 @@ A `config.json` that cannot be read is renamed to `config.json.bad` and the defa
   `https://world.expeditions.com/page`. The parent domain and sibling subdomains are only listed, not followed, and so is
   everything on another scheme or port. A start address with a path (`https://expeditions.com/blog/`) limits the scan to
   that path, on subdomains too.
+- A request that gets no answer within 20 seconds is reported as an error, so a hanging address does not hold up a connection for long.
 - `robots.txt` is not read: the program checks every address of the site you give it. Only use it on sites you may check.
 - TLS versions are left to the operating system, so TLS 1.3 works.
 

@@ -186,7 +186,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(5, Settings.Instance.MaxProcesses);
         Assert.Empty(Settings.Instance.ExcludeRules);
         Assert.Empty(Settings.Instance.HighlightRules);
-        Assert.Equal(250, Settings.Instance.RequestDelayMs);
+        Assert.Equal(100, Settings.Instance.RequestDelayMs);
         Assert.Equal("", Settings.Instance.UserAgent);
         Assert.Equal("", Settings.Instance.Cookies);
     }

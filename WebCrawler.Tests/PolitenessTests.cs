@@ -98,10 +98,10 @@ public class CrawlOptionsTests
     }
 
     [Fact]
-    public void DelayDefaultsToAQuarterSecondAndNeverGoesNegative()
+    public void DelayDefaultsToATenthOfASecondAndNeverGoesNegative()
     {
         Settings.Instance = Settings.CreateDefaults();
-        Assert.Equal(TimeSpan.FromMilliseconds(250), new CrawlOptions(new Uri("http://site/")).RequestDelay);
+        Assert.Equal(TimeSpan.FromMilliseconds(100), new CrawlOptions(new Uri("http://site/")).RequestDelay);
 
         Settings settings = Settings.CreateDefaults();
         settings.RequestDelayMs = -5;
