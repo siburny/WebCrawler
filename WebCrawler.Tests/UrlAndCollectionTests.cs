@@ -60,6 +60,30 @@ public class UrlTests
 public class UrlCollectionTests
 {
     [Theory]
+    [InlineData("http://site/page#a", "http://site/page")]
+    [InlineData("http://site/page?x=1#a", "http://site/page?x=1")]
+    [InlineData("http://site/page#", "http://site/page")]
+    [InlineData("http://site/page", "http://site/page")]
+    [InlineData("#top", "#top")]
+    public void StripFragmentDropsEverythingFromTheHash(string url, string expected)
+    {
+        Assert.Equal(expected, URLCollection.StripFragment(url));
+    }
+
+    [Fact]
+    public void AddressesDifferingOnlyInTheFragmentAreOneUrl()
+    {
+        URLCollection collection = new URLCollection();
+        URL first = collection.Add("http://site/page#a", 1, "http://site/");
+        URL second = collection.Add("http://site/page#b", 1, "http://site/other");
+
+        Assert.Same(first, second);
+        Assert.Equal("http://site/page", first.Url);
+        Assert.Equal(1, collection.Count());
+        Assert.Equal(new[] { "http://site/", "http://site/other" }, first.GetLinksFrom());
+    }
+
+    [Theory]
     [InlineData("http://example.com/", true)]
     [InlineData("https://example.com/a?b=1", true)]
     [InlineData("ftp://example.com/", false)]
@@ -279,5 +303,27 @@ public class UrlCollectionTests
         Assert.Empty(events);          // workers never raise UI events themselves
         urls.SyncView();
         Assert.Contains("ItemChanged:0", events);
+    }
+}
+
+public class FragmentCrawlTests : IClassFixture<TestServer>
+{
+    private readonly TestServer server;
+
+    public FragmentCrawlTests(TestServer server)
+    {
+        this.server = server;
+    }
+
+    [Fact]
+    public async Task LinksDifferingOnlyInTheFragmentAreRequestedOnce()
+    {
+        using Crawl crawl = new Crawl(server.BaseUrl + "anchors");
+        Assert.True(await crawl.WaitUntilDoneAsync());
+
+        Assert.Equal(2, crawl.Urls.Count()); // /anchors and /ok; the "#top" link is no address at all
+        Assert.NotNull(crawl.Find(server.BaseUrl + "ok"));
+        Assert.Null(crawl.Find(server.BaseUrl + "ok#a"));
+        Assert.Single(server.Requests, "GET /ok");
     }
 }

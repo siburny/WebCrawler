@@ -47,6 +47,16 @@ public class URLCollection
             && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
     }
 
+    /// <summary>
+    /// The address without its fragment (the part from '#'): browsers never send it to the server, so
+    /// "page#a" and "page#b" are the same request. An address that starts with '#' is left alone.
+    /// </summary>
+    public static string StripFragment(string url)
+    {
+        int hash = url.IndexOf('#');
+        return hash > 0 ? url.Substring(0, hash) : url;
+    }
+
     public URL? Add(string? url) => Add(url, 0, "");
 
     public URL? Add(string? url, int depth, string? parent) => Add(url, depth, parent, URLStatus.Default);
@@ -55,12 +65,14 @@ public class URLCollection
     /// Adds a URL unless it is already known. Blank values are ignored (returns null). A URL that is
     /// meant to be requested (status Default) but is not a valid absolute http/https URL is added as an
     /// Error entry instead, so it is shown to the user and never handed to a worker.
-    /// The URL string itself is stored exactly as given. Returns null once the collection was detached.
+    /// The URL string is stored as given, except that its fragment (see <see cref="StripFragment"/>) is dropped. Returns null once the collection was detached.
     /// </summary>
     public URL? Add(string? url, int depth, string? parent, URLStatus status)
     {
         if (string.IsNullOrWhiteSpace(url))
             return null;
+
+        url = StripFragment(url);
 
         string? note = null;
         if (status == URLStatus.Default)

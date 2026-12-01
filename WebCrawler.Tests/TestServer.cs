@@ -85,6 +85,9 @@ public sealed class TestServer : IAsyncLifetime
             case "/few":
                 await Send(c, 200, "text/html", "<html><body><a href=\"/ok\">a</a><a href=\"/ok2\">b</a><a href=\"/image.png\">c</a></body></html>");
                 break;
+            case "/anchors":
+                await Send(c, 200, "text/html", "<html><body><a href=\"/ok#a\">a</a><a href=\"/ok#b\">b</a><a href=\"/ok\">c</a><a href=\"#top\">d</a></body></html>");
+                break;
             case "/missing":
                 await Send(c, 404, "text/html", "<html>nope-body</html>");
                 break;

@@ -265,6 +265,9 @@ public sealed class Crawler : IDisposable
             if (string.IsNullOrWhiteSpace(href) || !Filter.IsValid(href))
                 continue;
 
+            // A fragment is never sent to the server, so "page#a" and "page#b" are one address.
+            href = URLCollection.StripFragment(href);
+
             if (!Uri.TryCreate(href, UriKind.RelativeOrAbsolute, out Uri? parsed))
             {
                 // Malformed href: record it and carry on with the rest of the page.
@@ -282,7 +285,7 @@ public sealed class Crawler : IDisposable
             }
             else if (Uri.TryCreate(baseUri, parsed, out resolved))
             {
-                linkUrl = resolved.AbsoluteUri;
+                linkUrl = URLCollection.StripFragment(resolved.AbsoluteUri);
             }
             else
             {

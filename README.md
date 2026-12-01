@@ -6,6 +6,7 @@ status, HTTP code, content type, size and response time, so broken links, redire
 ## Features
 
 - Follows links on pages of the starting site up to a configurable depth; links to other sites are listed but not followed.
+- Ignores the `#fragment` of an address (it is never sent to the server), so `page#a` and `page#b` are checked once, as `page`.
 - Reports errors (4xx/5xx, unreachable hosts, invalid addresses), redirects (with their target) and response times.
 - Several requests at once, but never more than a set number per second to one site (see **Politeness** below).
 - **Quick scan:** only sends `HEAD` requests (falling back to `GET` for servers that reject them). Fast, but pages are
