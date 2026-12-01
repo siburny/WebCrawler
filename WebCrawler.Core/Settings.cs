@@ -37,6 +37,9 @@ public sealed class Settings
     public int MaxMeasurements { get; set; }
     public bool WarnOnRedirect { get; set; }
     public bool QuickScan { get; set; }
+
+    /// <summary>Also check the static resources of a page (images, scripts, stylesheets, icons, media), not just its links.</summary>
+    public bool CheckResources { get; set; }
     public List<string> ExcludeRules { get; set; }
     public List<SettingsHighlightRule> HighlightRules { get; set; }
 
@@ -73,6 +76,7 @@ public sealed class Settings
         MaxDepth = 5;
         MaxMeasurements = 1;
         QuickScan = false;
+        CheckResources = false;
         ExcludeRules = new List<string>();
         WarnOnRedirect = false;
         HighlightRules = new List<SettingsHighlightRule>();

@@ -42,6 +42,17 @@ public class CliOptionsTests
     }
 
     [Fact]
+    public void ResourcesAreOffUnlessAsked()
+    {
+        Parse(out CliOptions o, "https://example.com/");
+        Assert.False(o.CheckResources);
+        Parse(out o, "--resources", "https://example.com/");
+        Assert.True(o.CheckResources);
+        Parse(out o, "-r", "https://example.com/");
+        Assert.True(o.CheckResources);
+    }
+
+    [Fact]
     public void QuickScanOnlyForAnAddressList()
     {
         Parse(out CliOptions o, "https://example.com/");
@@ -56,7 +67,7 @@ public class CliOptionsTests
     public void EveryShortSwitchHasAFullName()
     {
         Assert.Null(Parse(out CliOptions o, "--depth", "3", "--measurements", "2", "--threads", "8", "--input", "list.txt",
-            "--output", "out.csv", "--status", "error", "--quiet"));
+            "--output", "out.csv", "--status", "error", "--quiet", "--resources"));
         Assert.Equal(3, o.Depth);
         Assert.Equal(2, o.Measurements);
         Assert.Equal(8, o.Threads);
@@ -237,6 +248,16 @@ public class CliRunnerTests : IClassFixture<TestServer>
         {
             File.Delete(file);
         }
+    }
+
+    [Fact]
+    public async Task ResourcesSwitchChecksStaticFiles()
+    {
+        var off = await Run("--no-fail", server.BaseUrl + "resources");
+        var on = await Run("--no-fail", "--resources", server.BaseUrl + "resources");
+
+        Assert.DoesNotContain("style.css", off.stdout);
+        Assert.Contains("style.css", on.stdout);
     }
 
     [Fact]

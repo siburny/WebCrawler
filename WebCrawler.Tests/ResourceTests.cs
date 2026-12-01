@@ -1,0 +1,82 @@
+using System.Linq;
+using System.Threading.Tasks;
+using Xunit;
+
+namespace WebCrawler.Tests;
+
+[Collection("Settings")]
+public class ResourceTests : IClassFixture<TestServer>
+{
+    private readonly TestServer server;
+
+    public ResourceTests(TestServer server)
+    {
+        this.server = server;
+    }
+
+    private async Task<Crawl> Scan(bool checkResources, int? depth = null)
+    {
+        Settings.Instance = Settings.CreateDefaults();
+        if (depth.HasValue)
+            Settings.Instance.MaxDepth = depth.Value;
+        Settings.Instance.CheckResources = checkResources;
+        Settings.Instance.RequestDelayMs = 0;
+        Crawl crawl = new Crawl(server.BaseUrl + "resources");
+        Assert.True(await crawl.WaitUntilDoneAsync());
+        return crawl;
+    }
+
+    [Fact]
+    public void ResourcesAreNotCheckedByDefault()
+    {
+        Assert.False(Settings.CreateDefaults().CheckResources);
+    }
+
+    [Fact]
+    public async Task OnlyLinksAreFollowedWhenTheOptionIsOff()
+    {
+        using Crawl crawl = await Scan(false);
+
+        Assert.Equal(new[] { server.BaseUrl + "ok2", server.BaseUrl + "resources" }, crawl.Urls.Snapshot().Select(u => u.Url).OrderBy(x => x).ToArray());
+    }
+
+    [Fact]
+    public async Task ResourcesOfPagesAtTheDepthLimitAreStillChecked()
+    {
+        using Crawl crawl = await Scan(true, depth: 0);
+        string b = server.BaseUrl;
+
+        // The start page is at the limit: its links (/ok2) are not followed, its resources are.
+        Assert.Null(crawl.Find(b + "ok2"));
+        Assert.NotNull(crawl.Find(b + "style.css"));
+        Assert.NotNull(crawl.Find(b + "image.png"));
+        Assert.NotNull(crawl.Find(b + "app.js"));
+    }
+
+    [Fact]
+    public async Task NothingBeyondTheStartPageAtDepthZeroWithoutTheOption()
+    {
+        using Crawl crawl = await Scan(false, depth: 0);
+
+        Assert.Equal(1, crawl.Urls.Count());
+    }
+
+    [Fact]
+    public async Task ResourcesAreCheckedWhenTheOptionIsOn()
+    {
+        using Crawl crawl = await Scan(true);
+        string b = server.BaseUrl;
+
+        string[] urls = crawl.Urls.Snapshot().Select(u => u.Url).OrderBy(x => x).ToArray();
+        Assert.Equal(new[] { b + "app.js", b + "image.png", b + "image2.png?w=1,h=2", b + "ok2", b + "poster.png", b + "resources", b + "style.css", b + "video.mp4" }
+            .OrderBy(x => x).ToArray(), urls);
+
+        Assert.Equal(URLStatus.Done, crawl.Find(b + "style.css").Status);
+        Assert.Equal(URLStatus.Done, crawl.Find(b + "image2.png?w=1,h=2").Status);
+        // The server has no such files: a missing resource is an error like a broken link.
+        Assert.Equal(URLStatus.Error, crawl.Find(b + "app.js").Status);
+        Assert.Equal(URLStatus.Error, crawl.Find(b + "video.mp4").Status);
+        // A canonical link is not a resource, and a data: image is no address at all.
+        Assert.Null(crawl.Find(b + "ok"));
+    }
+}

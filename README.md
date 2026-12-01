@@ -7,6 +7,7 @@ status, HTTP code, content type, size and response time, so broken links, redire
 
 - Follows links on pages of the starting site up to a configurable depth; links to other sites are listed but not followed.
 - Ignores the `#fragment` of an address (it is never sent to the server), so `page#a` and `page#b` are checked once, as `page`.
+- **Static resources** (off by default): with the *Also check static resources* setting (`--resources` on the command line) the images, scripts, stylesheets, icons and media a page loads are checked like its links. Pages at the depth limit are still read for their resources (their links are not followed). Files that a stylesheet or script loads in turn are not checked.
 - Reports errors (4xx/5xx, unreachable hosts, invalid addresses), redirects (with their target) and response times.
 - Several requests at once, but never more than a set number per second to one site (see **Politeness** below).
 - **Quick scan:** only sends `HEAD` requests (falling back to `GET` for servers that reject them). Fast, but pages are
@@ -113,6 +114,7 @@ below decide, so a scan behaves the same on every machine. Unlike the window pro
 | `-q` | Quick scan (`HEAD` requests only). |
 | `-t`, `--threads <n>` | Number of simultaneous requests (default 10). |
 | `--delay <ms>` | Least time between two requests to the same site (default 0 = none). |
+| `-r`, `--resources` | Also check static resources (images, scripts, stylesheets, icons, media). Off by default. |
 | `--user-agent <text>` | The `User-Agent` header. |
 | `--exclude <text>` | Skip addresses containing this text; can be repeated. |
 | `--cookie <NAME=VALUE>` | A cookie sent with every request; can be repeated. |
@@ -148,6 +150,7 @@ settings), otherwise in the user's settings folder:
 | `MaxDepth` | 5 | How many links deep from the starting address pages are searched for further links. |
 | `MaxMeasurements` | 1 | How many times each address is requested (the shown time is the average). |
 | `QuickScan` | false | Use `HEAD` requests only. |
+| `CheckResources` | false | Also check the static resources of each page: images (`src`, `srcset`), scripts, stylesheets, icons, `video`/`audio`/`source`/`track` files and video posters. Set in the Settings window. |
 | `RequestDelayMs` | 100 | Least time in milliseconds between two requests to the same site, however many connections are used (100 = at most 10 requests per second). 0 removes the limit. |
 | `UserAgent` | empty | The `User-Agent` header to send. Empty means `Mozilla/5.0 (compatible; Lindblad Automation WebCrawler/<version>)`. |
 | `Cookies` | empty | Cookies sent with every request, one `NAME=VALUE` per line (a pasted `a=1; b=2` works too). Set in the Settings window; stored as plain text in the config file. |

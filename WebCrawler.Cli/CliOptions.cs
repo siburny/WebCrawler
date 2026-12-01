@@ -15,11 +15,12 @@ public sealed class CliOptions
         Options:
           url                       Address to start from; it defines which addresses count as part of the site.
           -i, --input <file>        Read addresses from a text file, one per line. The list is checked with HEAD
-                            requests only (quick scan, no links followed) unless --full is given.
+                                    requests only (quick scan, no links followed) unless --full is given.
           -d, --depth <n>           Maximum depth of link following (default 1).
           -n, --measurements <n>    Measurements per address (default 1).
           -t, --threads <n>         Number of simultaneous requests (default 10).
           --delay <ms>              Least time between two requests to the same site (default 0 = none).
+          -r, --resources           Also check static resources: images, scripts, stylesheets, icons and media.
           --user-agent <text>       User-Agent header to send.
           --exclude <text>          Skip addresses containing this text (can be repeated).
           --cookie <NAME=VALUE>     Cookie to send with every request (can be repeated).
@@ -62,6 +63,9 @@ public sealed class CliOptions
     /// <summary>An address list is checked as it is: HEAD requests only and no links followed, unless <see cref="Full"/> says otherwise.</summary>
     public bool QuickScan => UrlFile != null && !Full;
 
+    /// <summary>Also check the static resources of each page.</summary>
+    public bool CheckResources { get; private set; }
+
     public bool NoFail { get; private set; }
     public bool Quiet { get; private set; }
     public bool ShowHelp { get; private set; }
@@ -88,6 +92,10 @@ public sealed class CliOptions
                     break;
                 case "--version":
                     options.ShowVersion = true;
+                    break;
+                case "-r":
+                case "--resources":
+                    options.CheckResources = true;
                     break;
                 case "--full":
                     options.Full = true;

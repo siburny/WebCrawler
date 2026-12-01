@@ -210,10 +210,16 @@ public sealed class Crawler : IDisposable
                     url.ContentLength = null;
                     url.Status = URLStatus.Redirected;
                 }
-                else if (readBody && Filter.IsHtml(mime) && depth < _options.MaxDepth)
+                else if (readBody && Filter.IsHtml(mime))
                 {
-                    url.Status = URLStatus.Parsing;
-                    ParseLinks(url, body, finalUri);
+                    // At the depth limit the links of a page are not followed any more, but with the resources
+                    // option its images, scripts and so on are still checked.
+                    bool followLinks = depth < _options.MaxDepth;
+                    if (followLinks || _options.CheckResources)
+                    {
+                        url.Status = URLStatus.Parsing;
+                        ParseLinks(url, body, finalUri, followLinks);
+                    }
                 }
             }
         }
@@ -239,11 +245,9 @@ public sealed class Crawler : IDisposable
         }
     }
 
-    /// <summary>Adds every link of the page to the collection and records them on the page's row.</summary>
-    private void ParseLinks(URL url, string html, Uri pageUri)
+    /// <summary>Adds every link of the page (unless <paramref name="followLinks"/> is false: the depth limit) and, when enabled, its static resources to the collection and records them on the page's row.</summary>
+    private void ParseLinks(URL url, string html, Uri pageUri, bool followLinks)
     {
-        int depth = url.Depth;
-
         // AngleSharp decodes character references in attribute values while parsing,
         // so the hrefs below must not be HTML-decoded a second time.
         var dom = new HtmlParser().ParseDocument(html);
@@ -259,44 +263,74 @@ public sealed class Crawler : IDisposable
             baseUri = customBase;
         }
 
-        foreach (var link in dom.QuerySelectorAll("a[href]"))
+        if (followLinks)
         {
-            string? href = link.GetAttribute("href");
-            if (string.IsNullOrWhiteSpace(href) || !Filter.IsValid(href))
-                continue;
-
-            // A fragment is never sent to the server, so "page#a" and "page#b" are one address.
-            href = URLCollection.StripFragment(href);
-
-            if (!Uri.TryCreate(href, UriKind.RelativeOrAbsolute, out Uri? parsed))
-            {
-                // Malformed href: record it and carry on with the rest of the page.
-                _collection.Add(href, depth + 1, url.Url, URLStatus.Error);
-                url.AddLinkTo(href);
-                continue;
-            }
-
-            string linkUrl;
-            Uri? resolved;
-            if (parsed.IsAbsoluteUri)
-            {
-                linkUrl = href;
-                resolved = parsed;
-            }
-            else if (Uri.TryCreate(baseUri, parsed, out resolved))
-            {
-                linkUrl = URLCollection.StripFragment(resolved.AbsoluteUri);
-            }
-            else
-            {
-                _collection.Add(href, depth + 1, url.Url, URLStatus.Error);
-                url.AddLinkTo(href);
-                continue;
-            }
-
-            AddLink(linkUrl, resolved, depth + 1, url.Url);
-            url.AddLinkTo(linkUrl);
+            foreach (var link in dom.QuerySelectorAll("a[href]"))
+                AddReference(url, link.GetAttribute("href"), baseUri);
         }
+
+        if (!_options.CheckResources)
+            return;
+
+        // Static resources: what the page loads rather than links to other pages.
+        foreach (var element in dom.QuerySelectorAll("img[src], script[src], source[src], video[src], audio[src], track[src]"))
+            AddReference(url, element.GetAttribute("src"), baseUri);
+        foreach (var element in dom.QuerySelectorAll("video[poster]"))
+            AddReference(url, element.GetAttribute("poster"), baseUri);
+        foreach (var element in dom.QuerySelectorAll("img[srcset], source[srcset]"))
+        {
+            foreach (string candidate in Filter.ParseSrcset(element.GetAttribute("srcset")))
+                AddReference(url, candidate, baseUri);
+        }
+        foreach (var link in dom.QuerySelectorAll("link[href]"))
+        {
+            // Only the ones that load a file: not canonical, alternate, prev/next, dns-prefetch and the like.
+            string[] rel = (link.GetAttribute("rel") ?? "").ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (rel.Any(r => r is "stylesheet" or "icon" or "shortcut" or "apple-touch-icon" or "apple-touch-icon-precomposed"
+                    or "mask-icon" or "manifest" or "preload" or "modulepreload"))
+                AddReference(url, link.GetAttribute("href"), baseUri);
+        }
+    }
+
+    // Files one address found on a page (link or resource): resolved against the page, without its fragment.
+    private void AddReference(URL url, string? href, Uri baseUri)
+    {
+        int depth = url.Depth;
+        href = href?.Trim();
+        if (string.IsNullOrEmpty(href) || !Filter.IsValid(href))
+            return;
+
+        // A fragment is never sent to the server, so "page#a" and "page#b" are one address.
+        href = URLCollection.StripFragment(href);
+
+        if (!Uri.TryCreate(href, UriKind.RelativeOrAbsolute, out Uri? parsed))
+        {
+            // Malformed href: record it and carry on with the rest of the page.
+            _collection.Add(href, depth + 1, url.Url, URLStatus.Error);
+            url.AddLinkTo(href);
+            return;
+        }
+
+        string linkUrl;
+        Uri? resolved;
+        if (parsed.IsAbsoluteUri)
+        {
+            linkUrl = href;
+            resolved = parsed;
+        }
+        else if (Uri.TryCreate(baseUri, parsed, out resolved))
+        {
+            linkUrl = URLCollection.StripFragment(resolved.AbsoluteUri);
+        }
+        else
+        {
+            _collection.Add(href, depth + 1, url.Url, URLStatus.Error);
+            url.AddLinkTo(href);
+            return;
+        }
+
+        AddLink(linkUrl, resolved, depth + 1, url.Url);
+        url.AddLinkTo(linkUrl);
     }
 
     // Files a found address as excluded, part of the site (to be checked; subdomains count, see SiteScope) or external (shown, not followed).

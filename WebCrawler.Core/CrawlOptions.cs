@@ -10,6 +10,7 @@ public sealed class CrawlOptions
     public int MaxDepth { get; }
     public int MaxMeasurements { get; }
     public bool QuickScan { get; }
+    public bool CheckResources { get; }
     public int MaxConnections { get; }
     public IReadOnlyList<string> ExcludeRules { get; }
     public IReadOnlyList<SettingsHighlightRule> HighlightRules { get; }
@@ -35,6 +36,7 @@ public sealed class CrawlOptions
         MaxDepth = settings.MaxDepth;
         MaxMeasurements = settings.MaxMeasurements;
         QuickScan = settings.QuickScan;
+        CheckResources = settings.CheckResources;
         MaxConnections = Math.Max(1, settings.MaxProcesses);
         ExcludeRules = (settings.ExcludeRules ?? new List<string>()).Where(rule => !string.IsNullOrEmpty(rule)).ToArray();
         HighlightRules = (settings.HighlightRules ?? new List<SettingsHighlightRule>()).ToArray();

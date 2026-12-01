@@ -20,6 +20,9 @@ public partial class SettingsViewModel : ObservableObject
     private decimal? delayMs;
 
     [ObservableProperty]
+    private bool checkResources;
+
+    [ObservableProperty]
     private string userAgentText = "";
 
     [RelayCommand]
@@ -40,6 +43,7 @@ public partial class SettingsViewModel : ObservableObject
         Threads = ThreadChoices.Contains(settings.MaxProcesses) ? settings.MaxProcesses : null;
         Depth = DepthChoices.Contains(settings.MaxDepth) ? settings.MaxDepth : null;
         DelayMs = settings.RequestDelayMs;
+        CheckResources = settings.CheckResources;
         UserAgentText = string.IsNullOrWhiteSpace(settings.UserAgent) ? CrawlOptions.DefaultUserAgent : settings.UserAgent;
         HighlightText = string.Join(Environment.NewLine, settings.HighlightRules.Select(x => x.Expression + " => " + x.HighlightColor));
         IgnoreText = string.Join(Environment.NewLine, settings.ExcludeRules);
@@ -70,6 +74,7 @@ public partial class SettingsViewModel : ObservableObject
         settings.MaxDepth = Depth.Value;
         settings.MaxProcesses = Threads.Value;
         settings.RequestDelayMs = (int)Math.Round(DelayMs.Value);
+        settings.CheckResources = CheckResources;
         // The default is stored as "empty", so it keeps following the program's own default.
         string userAgent = UserAgentText.Trim();
         settings.UserAgent = userAgent == CrawlOptions.DefaultUserAgent ? "" : userAgent;

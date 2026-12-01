@@ -85,6 +85,19 @@ public sealed class TestServer : IAsyncLifetime
             case "/few":
                 await Send(c, 200, "text/html", "<html><body><a href=\"/ok\">a</a><a href=\"/ok2\">b</a><a href=\"/image.png\">c</a></body></html>");
                 break;
+            case "/resources":
+                await Send(c, 200, "text/html", "<html><head><link rel=\"stylesheet\" href=\"/style.css\"><link rel=\"canonical\" href=\"/ok\">"
+                    + "<script src=\"/app.js\"></script></head><body><a href=\"/ok2\">page</a>"
+                    + "<img src=\"/image.png\" srcset=\"/image.png 1x, /image2.png?w=1,h=2 2x\"><img src=\"data:image/png;base64,AAAA\">"
+                    + "<video poster=\"/poster.png\"><source src=\"/video.mp4\"></video></body></html>");
+                break;
+            case "/style.css":
+                await Send(c, 200, "text/css", "body{}");
+                break;
+            case "/image2.png":
+            case "/poster.png":
+                await Send(c, 200, "image/png", "12345");
+                break;
             case "/anchors":
                 await Send(c, 200, "text/html", "<html><body><a href=\"/ok#a\">a</a><a href=\"/ok#b\">b</a><a href=\"/ok\">c</a><a href=\"#top\">d</a></body></html>");
                 break;

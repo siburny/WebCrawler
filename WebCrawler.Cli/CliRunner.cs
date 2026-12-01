@@ -157,6 +157,7 @@ public static class CliRunner
         Settings settings = Settings.Instance;
         settings.MaxDepth = options.Depth ?? CliOptions.DefaultDepth;
         settings.QuickScan = options.QuickScan;
+        settings.CheckResources = options.CheckResources;
         if (options.Measurements.HasValue)
             settings.MaxMeasurements = options.Measurements.Value;
         // A pipeline wants speed by default: no delay and more connections than the window program.
