@@ -14,6 +14,10 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private int? depth;
 
+    // Milliseconds; the numeric box is decimal-based and empty while the user is editing it.
+    [ObservableProperty]
+    private decimal? delayMs;
+
     [ObservableProperty]
     private string ignoreText = "";
 
@@ -28,6 +32,7 @@ public partial class SettingsViewModel : ObservableObject
         Settings settings = Settings.Instance;
         Threads = ThreadChoices.Contains(settings.MaxProcesses) ? settings.MaxProcesses : null;
         Depth = DepthChoices.Contains(settings.MaxDepth) ? settings.MaxDepth : null;
+        DelayMs = settings.RequestDelayMs;
         HighlightText = string.Join(Environment.NewLine, settings.HighlightRules.Select(x => x.Expression + " => " + x.HighlightColor));
         IgnoreText = string.Join(Environment.NewLine, settings.ExcludeRules);
         CookiesText = settings.Cookies;
@@ -42,6 +47,9 @@ public partial class SettingsViewModel : ObservableObject
         if (Depth == null || Threads == null)
             return "Choose the number of threads and the depth of scanning.";
 
+        if (DelayMs == null || DelayMs < 0 || DelayMs > 10000)
+            return "Enter a delay between requests from 0 to 10000 ms.";
+
         string? error = TryParseHighlightRules(HighlightText, out List<SettingsHighlightRule> highlightRules);
         if (error != null)
             return error;
@@ -53,6 +61,7 @@ public partial class SettingsViewModel : ObservableObject
         Settings settings = Settings.Instance;
         settings.MaxDepth = Depth.Value;
         settings.MaxProcesses = Threads.Value;
+        settings.RequestDelayMs = (int)Math.Round(DelayMs.Value);
         // Whole new lists are assigned (never modified in place), so a crawl that is running keeps seeing a consistent list.
         settings.ExcludeRules = SplitLines(IgnoreText).ToList();
         settings.HighlightRules = highlightRules;
