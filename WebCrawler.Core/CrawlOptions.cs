@@ -47,6 +47,6 @@ public sealed class CrawlOptions
     private static string CreateDefaultUserAgent()
     {
         Version version = typeof(CrawlOptions).Assembly.GetName().Version ?? new Version(1, 0, 0);
-        return $"Mozilla/5.0 (compatible; WebCrawler/{version.Major}.{version.Minor}.{Math.Max(0, version.Build)})";
+        return $"Mozilla/5.0 (compatible; Lindblad Automation WebCrawler/{version.Major}.{version.Minor}.{Math.Max(0, version.Build)})";
     }
 }

@@ -7,7 +7,7 @@
     <AssemblyName>WebCrawler</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Product>WebCrawler</Product>
+    <Product>Lindblad Automation WebCrawler</Product>
     <Copyright>Copyright © 2009</Copyright>
     <Version>1.0.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>

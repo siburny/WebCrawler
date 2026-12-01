@@ -70,7 +70,7 @@ public class CrawlOptionsTests
         CrawlOptions options = new CrawlOptions(new Uri("http://site/"));
 
         Assert.Equal(CrawlOptions.DefaultUserAgent, options.UserAgent);
-        Assert.StartsWith("Mozilla/5.0 (compatible; WebCrawler/", options.UserAgent);
+        Assert.StartsWith("Mozilla/5.0 (compatible; Lindblad Automation WebCrawler/", options.UserAgent);
     }
 
     [Theory]

@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace WebCrawler.ViewModels;
 
@@ -19,6 +20,12 @@ public partial class SettingsViewModel : ObservableObject
     private decimal? delayMs;
 
     [ObservableProperty]
+    private string userAgentText = "";
+
+    [RelayCommand]
+    private void ResetUserAgent() => UserAgentText = CrawlOptions.DefaultUserAgent;
+
+    [ObservableProperty]
     private string ignoreText = "";
 
     [ObservableProperty]
@@ -33,6 +40,7 @@ public partial class SettingsViewModel : ObservableObject
         Threads = ThreadChoices.Contains(settings.MaxProcesses) ? settings.MaxProcesses : null;
         Depth = DepthChoices.Contains(settings.MaxDepth) ? settings.MaxDepth : null;
         DelayMs = settings.RequestDelayMs;
+        UserAgentText = string.IsNullOrWhiteSpace(settings.UserAgent) ? CrawlOptions.DefaultUserAgent : settings.UserAgent;
         HighlightText = string.Join(Environment.NewLine, settings.HighlightRules.Select(x => x.Expression + " => " + x.HighlightColor));
         IgnoreText = string.Join(Environment.NewLine, settings.ExcludeRules);
         CookiesText = settings.Cookies;
@@ -62,6 +70,9 @@ public partial class SettingsViewModel : ObservableObject
         settings.MaxDepth = Depth.Value;
         settings.MaxProcesses = Threads.Value;
         settings.RequestDelayMs = (int)Math.Round(DelayMs.Value);
+        // The default is stored as "empty", so it keeps following the program's own default.
+        string userAgent = UserAgentText.Trim();
+        settings.UserAgent = userAgent == CrawlOptions.DefaultUserAgent ? "" : userAgent;
         // Whole new lists are assigned (never modified in place), so a crawl that is running keeps seeing a consistent list.
         settings.ExcludeRules = SplitLines(IgnoreText).ToList();
         settings.HighlightRules = highlightRules;

@@ -1,4 +1,4 @@
-# WebCrawler
+# Lindblad Automation WebCrawler
 
 A cross-platform (Windows, macOS, Linux) link checker. Give it a web address and it follows every link on the site, then shows each address with its
 status, HTTP code, content type, size and response time, so broken links, redirects and slow pages stand out.
@@ -106,7 +106,7 @@ settings), otherwise in the user's settings folder:
 | `MaxMeasurements` | 1 | How many times each address is requested (the shown time is the average). |
 | `QuickScan` | false | Use `HEAD` requests only. |
 | `RequestDelayMs` | 250 | Least time in milliseconds between two requests to the same site, however many connections are used (250 = at most 4 requests per second). 0 removes the limit. |
-| `UserAgent` | empty | The `User-Agent` header to send. Empty means `Mozilla/5.0 (compatible; WebCrawler/<version>)`. |
+| `UserAgent` | empty | The `User-Agent` header to send. Empty means `Mozilla/5.0 (compatible; Lindblad Automation WebCrawler/<version>)`. |
 | `Cookies` | empty | Cookies sent with every request, one `NAME=VALUE` per line (a pasted `a=1; b=2` works too). Set in the Settings window; stored as plain text in the config file. |
 | `RecentUrls` | none | The last 10 starting addresses a scan was started from, newest first. They fill the dropdown of the URL box; the program keeps this list itself. |
 | `ExcludeRules` | none | Texts; addresses containing one are skipped (case-sensitive). |
