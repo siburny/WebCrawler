@@ -83,22 +83,39 @@ public static class CliRunner
 
         URL[] urls = collection.Snapshot();
 
+        URL[] listed = options.Statuses == null ? urls : urls.Where(u => options.Statuses.Contains(u.Status)).ToArray();
+
         if (options.OutputFile == null)
         {
-            ReportWriter.WriteConsole(urls, stdout);
+            ReportWriter.WriteConsole(listed, stdout);
+            if (listed.Length == 0 && options.Statuses != null)
+            {
+                // In the middle of the table's width, with a blank line above and below.
+                string message = NoMatchMessage(options);
+                stdout.WriteLine();
+                stdout.WriteLine(new string(' ', Math.Max(0, (ReportWriter.ConsoleTableWidth - message.Length) / 2)) + message);
+                stdout.WriteLine();
+            }
+            stdout.WriteLine(new string('-', ReportWriter.ConsoleTableWidth));
             stdout.WriteLine();
         }
         else
         {
             try
             {
-                ReportWriter.WriteFile(urls, options.OutputFile);
+                ReportWriter.WriteFile(listed, options.OutputFile);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 stderr.WriteLine("Cannot write the report '" + options.OutputFile + "': " + e.Message);
                 return ExitBadUsage;
             }
+        }
+
+        if (options.OutputFile != null && listed.Length == 0 && options.Statuses != null)
+        {
+            stdout.WriteLine(NoMatchMessage(options));
+            stdout.WriteLine();
         }
 
         stdout.WriteLine(ReportWriter.Summary(urls, watch.Elapsed));
@@ -128,6 +145,11 @@ public static class CliRunner
         return errors.Length > 0 && !options.NoFail ? ExitErrorsFound : ExitOk;
     }
 
+    private static string NoMatchMessage(CliOptions options)
+    {
+        return "No addresses with status " + string.Join(", ", options.Statuses!.OrderBy(x => x)) + " were found.";
+    }
+
     // The command line decides everything for this run; the program's settings file is not read, so a scan in CI
     // behaves the same on every machine.
     private static string? Apply(CliOptions options)
@@ -141,7 +163,6 @@ public static class CliRunner
         settings.RequestDelayMs = options.DelayMs ?? CliOptions.DefaultDelayMs;
         if (options.UserAgent != null)
             settings.UserAgent = options.UserAgent;
-        settings.QuickScan = options.QuickScan;
         settings.ExcludeRules = options.Exclude.ToList();
 
         string cookies = string.Join(Environment.NewLine, options.Cookies);

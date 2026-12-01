@@ -83,7 +83,6 @@ WebCrawler [options] [url]
 | `-i <file>` | Read addresses from a text file, one per line. The first valid one defines which addresses count as part of the site. |
 | `-d <n>` | Maximum depth of link following (overrides the setting for this run). |
 | `-n <n>` | Number of measurements per address (overrides the setting for this run). |
-| `-q` | Quick scan (`HEAD` requests only). |
 | `-o <file>` | Save the report when the scan is finished and close the program. `%d` in the name becomes today's date (`yyyyMMdd`). `-o console` prints the report to the console instead. |
 
 Example: `WebCrawler -d 3 -o report-%d.csv https://example.com/`
@@ -100,7 +99,7 @@ webcrawler [options] [url]
 
 The first line of the output is the program's name and version (`WebCrawler 1.9.0`). Without `-o` the results are printed to the console: a table of every address, then the summary of the scan (the same
 numbers as the **Report** button) and the list of errors with the page each was found on. Progress goes to the error
-output every few seconds (`--quiet` turns it off). The program's settings file is not read: the defaults and the options
+output every few seconds (`-q` turns it off). The program's settings file is not read: the defaults and the options
 below decide, so a scan behaves the same on every machine. Unlike the window program it defaults to depth 1, 10 connections and no delay between requests; use `--delay` to be gentler on a site.
 
 | Option | Meaning |
@@ -116,8 +115,9 @@ below decide, so a scan behaves the same on every machine. Unlike the window pro
 | `--exclude <text>` | Skip addresses containing this text; can be repeated. |
 | `--cookie <NAME=VALUE>` | A cookie sent with every request; can be repeated. |
 | `-o <file>` | Save the report to a file instead of printing it (CSV for `.csv`, otherwise tab-separated; `%d` = today's date). `-o console` prints it. |
+| `-s`, `--status <list>` | Only list addresses with these statuses (comma separated, repeatable): `Done`, `Redirected`, `Warning`, `Error`, `External`, `Skipped`. It filters the table or the report file; the summary and the error list still cover the whole scan. |
 | `--no-fail` | Exit with 0 even when there are errors. |
-| `--quiet` | No progress lines. |
+| `-q`, `--quiet` | No progress lines. |
 | `--version`, `-h`, `--help` | Version, usage. |
 
 Exit codes: `0` no address ended in an error, `1` at least one did, `2` bad command line or unreadable/unwritable file, `130`

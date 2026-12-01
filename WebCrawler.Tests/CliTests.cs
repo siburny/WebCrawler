@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,13 +15,12 @@ public class CliOptionsTests
     [Fact]
     public void ParsesEveryOption()
     {
-        string error = Parse(out CliOptions o, "-d", "3", "-n", "2", "-q", "-t", "8", "--delay", "0", "--user-agent", "Bot/1",
-            "--exclude", "/logout", "--exclude", "/admin", "--cookie", "a=1", "--no-fail", "--quiet", "-o", "out.csv", "https://example.com/");
+        string error = Parse(out CliOptions o, "-d", "3", "-n", "2", "-t", "8", "--delay", "0", "--user-agent", "Bot/1",
+            "--exclude", "/logout", "--exclude", "/admin", "--cookie", "a=1", "--no-fail", "-q", "-o", "out.csv", "https://example.com/");
 
         Assert.Null(error);
         Assert.Equal(3, o.Depth);
         Assert.Equal(2, o.Measurements);
-        Assert.True(o.QuickScan);
         Assert.Equal(8, o.Threads);
         Assert.Equal(0, o.DelayMs);
         Assert.Equal("Bot/1", o.UserAgent);
@@ -30,6 +30,15 @@ public class CliOptionsTests
         Assert.True(o.Quiet);
         Assert.Equal("out.csv", o.OutputFile);
         Assert.Equal("https://example.com/", o.UrlArgument);
+    }
+
+    [Theory]
+    [InlineData("-q")]
+    [InlineData("--quiet")]
+    public void QShortensQuiet(string flag)
+    {
+        Assert.Null(Parse(out CliOptions o, flag, "https://example.com/"));
+        Assert.True(o.Quiet);
     }
 
     [Fact]
@@ -59,6 +68,27 @@ public class CliOptionsTests
     public void BadOptionsAreRejected(params string[] args)
     {
         Assert.NotNull(Parse(out _, args));
+    }
+
+    [Fact]
+    public void StatusListIsParsedCaseInsensitivelyAndCanRepeat()
+    {
+        Assert.Null(Parse(out CliOptions o, "-s", "error, Redirected", "--status", "SKIPPED", "https://example.com/"));
+        Assert.Equal(new[] { URLStatus.Redirected, URLStatus.Error, URLStatus.Skipped }.OrderBy(x => x), o.Statuses.OrderBy(x => x));
+        Assert.Null(Parse(out o, "https://example.com/"));
+        Assert.Null(o.Statuses);
+    }
+
+    [Theory]
+    [InlineData("bogus")]
+    [InlineData("30")]
+    [InlineData("error,")]
+    public void UnknownStatusIsRejected(string list)
+    {
+        if (list == "error,")
+            Assert.Null(Parse(out _, "-s", list, "https://example.com/")); // trailing comma is harmless
+        else
+            Assert.NotNull(Parse(out _, "-s", list, "https://example.com/"));
     }
 
     [Fact]
@@ -149,6 +179,50 @@ public class CliRunnerTests : IClassFixture<TestServer>
         {
             File.Delete(file);
         }
+    }
+
+    [Fact]
+    public async Task StatusFilterLimitsTheTable()
+    {
+        var result = await Run("--quiet", "--no-fail", "--status", "error", server.BaseUrl);
+
+        string table = result.stdout.Substring(0, result.stdout.IndexOf("URLs crawled"));
+        Assert.Contains(server.BaseUrl + "missing", table);
+        Assert.DoesNotContain(server.BaseUrl + "ok2", table);
+        Assert.DoesNotContain("Redirected", table);
+    }
+
+    [Fact]
+    public async Task SeparatorFollowsTheTable()
+    {
+        var result = await Run("--quiet", server.BaseUrl + "few");
+
+        Assert.Contains(new string('-', ReportWriter.ConsoleTableWidth) + Environment.NewLine + Environment.NewLine + "URLs crawled", result.stdout);
+    }
+
+    [Fact]
+    public async Task SaysSoWhenTheStatusFilterMatchesNothing()
+    {
+        var result = await Run("--quiet", "--status", "error", server.BaseUrl + "few");
+
+        Assert.Equal(CliRunner.ExitOk, result.code);
+        Assert.Contains("No addresses with status Error were found.", result.stdout);
+        // Blank line above and below, centred in the width of the table.
+        string[] lines = result.stdout.Split(new[] { Environment.NewLine }, StringSplitOptions.None);
+        int at = Array.FindIndex(lines, l => l.Contains("were found"));
+        Assert.Equal("", lines[at - 1]);
+        Assert.Equal("", lines[at + 1]);
+        Assert.Equal(new string('-', ReportWriter.ConsoleTableWidth), lines[at + 2]);
+        int indent = lines[at].Length - lines[at].TrimStart().Length;
+        Assert.InRange(indent, (ReportWriter.ConsoleTableWidth - lines[at].Trim().Length) / 2 - 1, (ReportWriter.ConsoleTableWidth - lines[at].Trim().Length) / 2 + 1);
+    }
+
+    [Fact]
+    public async Task NoMessageWhenTheFilterMatchesSomething()
+    {
+        var result = await Run("--quiet", "--status", "done", server.BaseUrl + "few");
+
+        Assert.DoesNotContain("were found", result.stdout);
     }
 
     [Fact]

@@ -17,7 +17,6 @@ public sealed class CliOptions
           -i <file>             Read addresses from a text file, one per line.
           -d <n>                Maximum depth of link following (default 1).
           -n <n>                Measurements per address (default 1).
-          -q                    Quick scan: HEAD requests only, links are not followed.
           -t, --threads <n>     Number of simultaneous requests (default 10).
           --delay <ms>          Least time between two requests to the same site (default 0 = none).
           --user-agent <text>   User-Agent header to send.
@@ -25,8 +24,11 @@ public sealed class CliOptions
           --cookie <NAME=VALUE> Cookie to send with every request (can be repeated).
           -o <file>             Save the report to a file instead of printing it: CSV for .csv, tab-separated
                                 otherwise. %d in the name becomes today's date (yyyyMMdd). "-o console" prints it.
+          -s, --status <list>   Only list addresses with these statuses (comma separated, can be repeated):
+                                Done, Redirected, Warning, Error, External, Skipped. Applies to the table or the
+                                report file; the summary and the error list always cover the whole scan.
           --no-fail             Exit with 0 even when there are errors.
-          --quiet               No progress lines on the error output.
+          -q, --quiet           No progress lines on the error output.
           -h, --help            Show this text.
           --version             Show the version.
         """;
@@ -39,7 +41,6 @@ public sealed class CliOptions
     public string? UrlFile { get; private set; }
     public int? Depth { get; private set; }
     public int? Measurements { get; private set; }
-    public bool QuickScan { get; private set; }
     public int? Threads { get; private set; }
     public int? DelayMs { get; private set; }
     public string? UserAgent { get; private set; }
@@ -48,6 +49,9 @@ public sealed class CliOptions
 
     /// <summary>The report file, or null to print the report to the console.</summary>
     public string? OutputFile { get; private set; }
+
+    /// <summary>Only addresses with one of these statuses are listed; null = all.</summary>
+    public HashSet<URLStatus>? Statuses { get; private set; }
 
     public bool NoFail { get; private set; }
     public bool Quiet { get; private set; }
@@ -76,12 +80,10 @@ public sealed class CliOptions
                 case "--version":
                     options.ShowVersion = true;
                     break;
-                case "-q":
-                    options.QuickScan = true;
-                    break;
                 case "--no-fail":
                     options.NoFail = true;
                     break;
+                case "-q":
                 case "--quiet":
                     options.Quiet = true;
                     break;
@@ -98,6 +100,19 @@ public sealed class CliOptions
                         options.OutputFile = null;
                     else
                         options.OutputFile = options.OutputFile.Replace("%d", DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+                    break;
+                case "-s":
+                case "--status":
+                    string? statusList = Value();
+                    if (string.IsNullOrWhiteSpace(statusList))
+                        return "No statuses specified for option '" + arg + "'.";
+                    options.Statuses ??= new HashSet<URLStatus>();
+                    foreach (string name in statusList.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    {
+                        if (!Enum.TryParse(name, true, out URLStatus status) || !Enum.IsDefined(status) || name.All(char.IsDigit))
+                            return "Unknown status '" + name + "'. Use: " + string.Join(", ", Enum.GetNames<URLStatus>()) + ".";
+                        options.Statuses.Add(status);
+                    }
                     break;
                 case "-d":
                     if (!TryInt(Value(), 0, 100, out int depth))

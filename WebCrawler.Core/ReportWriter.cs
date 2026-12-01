@@ -6,6 +6,9 @@ namespace WebCrawler;
 /// <summary>Writes the finished scan as a report: CSV, tab-separated text, or a table on the console.</summary>
 public static class ReportWriter
 {
+    /// <summary>Width of the console table's header line (URL 100 + Status 10 + HTTP 6 + "Time Taken" 10).</summary>
+    public const int ConsoleTableWidth = 126;
+
     /// <summary>Prints the report to the console.</summary>
     public static void WriteConsole(IReadOnlyList<URL> urls, TextWriter output)
     {
