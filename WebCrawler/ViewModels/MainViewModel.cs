@@ -14,6 +14,8 @@ public partial class MainViewModel : ObservableObject
     private Crawler? crawler;
     private URLCollection collection = new();
     private string reportName = "";
+    // Time spent scanning: adds up over the runs of one list (a retry of the errors adds to it), starts over with a new scan.
+    private readonly System.Diagnostics.Stopwatch runTime = new();
     private readonly DispatcherTimer refreshTimer;
 
     // The row/search the last successful Find ended on, which tells a repeated Find Next from a new search.
@@ -146,6 +148,7 @@ public partial class MainViewModel : ObservableObject
 
         StringBuilder sb = new();
         sb.AppendLine($"URLs crawled: {urls.Length}");
+        sb.AppendLine($"Total run time: {runTime.Elapsed:hh\\:mm\\:ss}");
         sb.AppendLine();
         sb.AppendLine("By status:");
         foreach (var group in urls.GroupBy(u => u.Status).OrderBy(g => g.Key))
@@ -217,6 +220,7 @@ public partial class MainViewModel : ObservableObject
             // and shared read-only by all workers. Workers wait for work on their own, so no staggered start.
             crawler = new Crawler(collection, new CrawlOptions(startingUri));
             crawler.Start();
+            runTime.Start();
         }
         catch (Exception e)
         {
@@ -232,6 +236,7 @@ public partial class MainViewModel : ObservableObject
             return;
 
         IsCrawling = false;
+        runTime.Stop();
         StopWorkers();
     }
 
@@ -252,6 +257,7 @@ public partial class MainViewModel : ObservableObject
         Rows.Clear();
         SelectedRow = null;
         collection = new URLCollection();
+        runTime.Reset();
         AttachCollection();
         lastFindRow = -1;
     }

@@ -10,6 +10,7 @@
   <Window.KeyBindings>
     <KeyBinding Gesture="Ctrl+F" Command="{Binding OpenFindCommand}" />
     <KeyBinding Gesture="Meta+F" Command="{Binding OpenFindCommand}" />
+    <KeyBinding Gesture="Meta+R" Command="{Binding ShowReportCommand}" />
   </Window.KeyBindings>
 
   <Window.Styles>
@@ -38,10 +39,10 @@
           </Panel>
         </Button>
         <Button Classes="tool" Content="Retry Errors" Command="{Binding RetryErrorsCommand}" ToolTip.Tip="Check the addresses that ended in an error again" />
+        <Button Classes="tool" Content="Report" Command="{Binding ShowReportCommand}" ToolTip.Tip="Show statistics of the finished scan (Cmd+R)" />
         <Border Width="1" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Margin="4,4" />
         <Button Classes="tool" Content="Show Next Error" Command="{Binding ShowNextErrorCommand}" />
         <Button Classes="tool" Content="Show Next Highlight" Command="{Binding ShowNextHighlightCommand}" />
-        <Button Classes="tool" Content="Report" Command="{Binding ShowReportCommand}" ToolTip.Tip="Show statistics of the finished scan" />
         <Button Classes="tool" Content="Find" Command="{Binding OpenFindCommand}" ToolTip.Tip="Find (Ctrl+F)" />
       </StackPanel>
     </DockPanel>
