@@ -237,6 +237,28 @@ public class URLCollection
         }
     }
 
+    /// <summary>
+    /// Puts every URL that ended in an error back in the queue to be checked again, clearing what the failed
+    /// attempt recorded. Returns how many were queued.
+    /// </summary>
+    public int RequeueErrors()
+    {
+        URL[] failed;
+        lock (_sync)
+        {
+            failed = _all.Where(u => u.Status == URLStatus.Error).ToArray();
+        }
+
+        foreach (URL url in failed)
+        {
+            url.Notes = "";
+            url.StatusCode = null;
+            url.ContentLength = null;
+            url.Status = URLStatus.Default; // also queues it for the workers
+        }
+        return failed.Length;
+    }
+
     /// <summary>True when every URL has reached a finished status (nothing is waiting or being processed).</summary>
     public bool IsAllDone()
     {

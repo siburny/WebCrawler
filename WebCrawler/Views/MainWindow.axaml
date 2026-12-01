@@ -37,6 +37,7 @@
             <Path Data="M 3,3 L 13,3 L 13,13 L 3,13 Z" Fill="Firebrick" IsVisible="{Binding IsCrawling}" />
           </Panel>
         </Button>
+        <Button Classes="tool" Content="Retry Errors" Command="{Binding RetryErrorsCommand}" ToolTip.Tip="Check the addresses that ended in an error again" />
         <Border Width="1" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Margin="4,4" />
         <Button Classes="tool" Content="Show Next Error" Command="{Binding ShowNextErrorCommand}" />
         <Button Classes="tool" Content="Show Next Highlight" Command="{Binding ShowNextHighlightCommand}" />

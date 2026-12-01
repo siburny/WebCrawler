@@ -57,7 +57,13 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StartStopText))]
+    [NotifyCanExecuteChangedFor(nameof(RetryErrorsCommand))]
     private bool isCrawling;
+
+    // Number of rows in error, kept current by the refresh timer; the Retry Errors button needs at least one.
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RetryErrorsCommand))]
+    private int errorCount;
 
     // While a scan runs, the Play button turns into Stop and the Check Website button reads "Stop".
     public string StartStopText => IsCrawling ? "Stop" : "Check Website";
@@ -114,6 +120,18 @@ public partial class MainViewModel : ObservableObject
         if (!IsCrawling)
             await StartNewScanAsync();
     }
+
+    // Checks the addresses that ended in an error again (after the problem was fixed), leaving everything else as it is.
+    [RelayCommand(CanExecute = nameof(CanRetryErrors))]
+    private async Task RetryErrors()
+    {
+        if (IsCrawling || collection.RequeueErrors() == 0)
+            return;
+
+        await BeginCrawlAsync();
+    }
+
+    private bool CanRetryErrors() => !IsCrawling && ErrorCount > 0;
 
     // Throws away all results and scans the address in the URL box from scratch.
     private async Task StartNewScanAsync()
@@ -227,10 +245,12 @@ public partial class MainViewModel : ObservableObject
     {
         collection.SyncView();
 
+        URLCounts counts = collection.GetCounts();
+        ErrorCount = counts.Errors;
+
         if (!IsCrawling)
             return;
 
-        URLCounts counts = collection.GetCounts();
         StatusText = $"URLs: {counts.Total} | Processed: {counts.Processed} | Redirected: {counts.Redirected} | Warnings: {counts.Warnings} | Errors: {counts.Errors}";
 
         if (collection.IsAllDone())
