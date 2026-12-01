@@ -128,7 +128,7 @@ jobs:
           <plist version="1.0">
           <dict>
             <key>CFBundleName</key><string>WebCrawler</string>
-            <key>CFBundleDisplayName</key><string>Lindblad Automation WebCrawler</string>
+            <key>CFBundleDisplayName</key><string>WebCrawler</string>
             <key>CFBundleIdentifier</key><string>com.expeditions.webcrawler</string>
             <key>CFBundleExecutable</key><string>WebCrawler</string>
             <key>CFBundlePackageType</key><string>APPL</string>

@@ -1,4 +1,4 @@
-# Lindblad Automation WebCrawler
+# WebCrawler
 
 A cross-platform (Windows, macOS, Linux) link checker. Give it a web address and it follows every link on the site, then shows each address with its
 status, HTTP code, content type, size and response time, so broken links, redirects and slow pages stand out.
