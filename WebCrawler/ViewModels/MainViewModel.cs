@@ -303,6 +303,11 @@ public partial class MainViewModel : ObservableObject
                 SaveReport();
                 Services?.CloseWindow();
             }
+            else
+            {
+                // The scan ran to its end (a stop by the user never gets here): show the statistics right away.
+                _ = ShowReport();
+            }
         }
     }
 
