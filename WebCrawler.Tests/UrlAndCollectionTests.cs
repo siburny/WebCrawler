@@ -306,6 +306,8 @@ public class UrlCollectionTests
     }
 }
 
+// In the Settings collection: a crawl reads the global settings, which other tests change (for example the depth).
+[Collection("Settings")]
 public class FragmentCrawlTests : IClassFixture<TestServer>
 {
     private readonly TestServer server;
@@ -318,6 +320,7 @@ public class FragmentCrawlTests : IClassFixture<TestServer>
     [Fact]
     public async Task LinksDifferingOnlyInTheFragmentAreRequestedOnce()
     {
+        Settings.Instance = Settings.CreateDefaults();
         using Crawl crawl = new Crawl(server.BaseUrl + "anchors");
         Assert.True(await crawl.WaitUntilDoneAsync());
 

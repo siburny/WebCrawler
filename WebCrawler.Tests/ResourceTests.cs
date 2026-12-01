@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Xunit;
@@ -5,9 +6,15 @@ using Xunit;
 namespace WebCrawler.Tests;
 
 [Collection("Settings")]
-public class ResourceTests : IClassFixture<TestServer>
+public class ResourceTests : IClassFixture<TestServer>, IDisposable
 {
     private readonly TestServer server;
+
+    // These tests change the global settings; leave them as they were found.
+    public void Dispose()
+    {
+        Settings.Instance = Settings.CreateDefaults();
+    }
 
     public ResourceTests(TestServer server)
     {
