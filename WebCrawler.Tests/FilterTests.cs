@@ -15,30 +15,6 @@ public class FilterTests
     }
 
     [Fact]
-    public void SrcsetGivesTheAddressesOfEveryCandidate()
-    {
-        Assert.Equal(new[] { "a.png", "b.png" }, Filter.ParseSrcset("a.png 1x, b.png 2x"));
-        Assert.Equal(new[] { "a.png", "b.png" }, Filter.ParseSrcset("a.png, b.png"));
-        Assert.Equal(new[] { "a.png" }, Filter.ParseSrcset("  a.png  "));
-        Assert.Empty(Filter.ParseSrcset(""));
-        Assert.Empty(Filter.ParseSrcset(null));
-    }
-
-    [Fact]
-    public void SrcsetAddressesMayContainCommas()
-    {
-        // Image services put their options in the address: "...png?io=transform:fill,width:828,height:414".
-        string srcset = "https://cdn.example/m/a.png?io=transform:fill,width:828,height:414 828w, "
-            + "https://cdn.example/m/a.png?io=transform:fill,width:1080,height:540 1080w";
-
-        Assert.Equal(new[]
-        {
-            "https://cdn.example/m/a.png?io=transform:fill,width:828,height:414",
-            "https://cdn.example/m/a.png?io=transform:fill,width:1080,height:540",
-        }, Filter.ParseSrcset(srcset));
-    }
-
-    [Fact]
     public void NothingIsExcludedWithoutRules()
     {
         Assert.False(Filter.IsExcluded("http://site/anything", new string[0]));

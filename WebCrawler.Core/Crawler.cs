@@ -277,11 +277,7 @@ public sealed class Crawler : IDisposable
             AddReference(url, element.GetAttribute("src"), baseUri);
         foreach (var element in dom.QuerySelectorAll("video[poster]"))
             AddReference(url, element.GetAttribute("poster"), baseUri);
-        foreach (var element in dom.QuerySelectorAll("img[srcset], source[srcset]"))
-        {
-            foreach (string candidate in Filter.ParseSrcset(element.GetAttribute("srcset")))
-                AddReference(url, candidate, baseUri);
-        }
+        // Only "src" (and a video's poster), not "srcset": that lists the same picture again in every size.
         foreach (var link in dom.QuerySelectorAll("link[href]"))
         {
             // Only the ones that load a file: not canonical, alternate, prev/next, dns-prefetch and the like.

@@ -68,14 +68,15 @@ public class ResourceTests : IClassFixture<TestServer>
         string b = server.BaseUrl;
 
         string[] urls = crawl.Urls.Snapshot().Select(u => u.Url).OrderBy(x => x).ToArray();
-        Assert.Equal(new[] { b + "app.js", b + "image.png", b + "image2.png?w=1,h=2", b + "ok2", b + "poster.png", b + "resources", b + "style.css", b + "video.mp4" }
+        Assert.Equal(new[] { b + "app.js", b + "image.png", b + "ok2", b + "poster.png", b + "resources", b + "style.css", b + "video.mp4" }
             .OrderBy(x => x).ToArray(), urls);
 
         Assert.Equal(URLStatus.Done, crawl.Find(b + "style.css").Status);
-        Assert.Equal(URLStatus.Done, crawl.Find(b + "image2.png?w=1,h=2").Status);
         // The server has no such files: a missing resource is an error like a broken link.
         Assert.Equal(URLStatus.Error, crawl.Find(b + "app.js").Status);
         Assert.Equal(URLStatus.Error, crawl.Find(b + "video.mp4").Status);
+        // A srcset only lists the same picture in other sizes, so it is not followed.
+        Assert.Null(crawl.Find(b + "image2.png?w=1,h=2"));
         // A canonical link is not a resource, and a data: image is no address at all.
         Assert.Null(crawl.Find(b + "ok"));
     }
