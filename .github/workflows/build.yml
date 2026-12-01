@@ -3,6 +3,10 @@ name: build
 on:
   push:
     branches: [main]
+    # The commit that only sets the release version (Directory.Build.props) is not built on its own: the tag
+    # pushed right after it builds the same commit and publishes it. Path filters are not applied to tag
+    # pushes, so the release is not affected. A commit that changes anything else still builds.
+    paths-ignore: ['Directory.Build.props']
     tags: ['v*.*.*']
   pull_request:
 
