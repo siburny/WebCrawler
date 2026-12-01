@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
+using System.Text;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -58,7 +59,13 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StartStopText))]
     [NotifyCanExecuteChangedFor(nameof(RetryErrorsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ShowReportCommand))]
     private bool isCrawling;
+
+    // Number of URLs found so far, kept current by the refresh timer; the Report button needs at least one.
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ShowReportCommand))]
+    private int totalCount;
 
     // Number of rows in error, kept current by the refresh timer; the Retry Errors button needs at least one.
     [ObservableProperty]
@@ -130,6 +137,34 @@ public partial class MainViewModel : ObservableObject
 
         await BeginCrawlAsync();
     }
+
+    // A summary of the finished scan in a message box.
+    [RelayCommand(CanExecute = nameof(CanShowReport))]
+    private async Task ShowReport()
+    {
+        URL[] urls = collection.Snapshot();
+
+        StringBuilder sb = new();
+        sb.AppendLine($"URLs crawled: {urls.Length}");
+        sb.AppendLine();
+        sb.AppendLine("By status:");
+        foreach (var group in urls.GroupBy(u => u.Status).OrderBy(g => g.Key))
+            sb.AppendLine($"  {group.Key}: {group.Count()}");
+
+        var timed = urls.Where(u => u.TimeTakenAttempts > 0).ToList();
+        var sized = urls.Where(u => u.ContentLength.HasValue).ToList();
+        sb.AppendLine();
+        sb.AppendLine(timed.Count > 0
+            ? $"Average response time: {timed.Average(u => u.TimeTaken):N0} ms ({timed.Count} URLs)"
+            : "Average response time: n/a");
+        sb.Append(sized.Count > 0
+            ? $"Average content length: {sized.Average(u => u.ContentLength!.Value):N0} bytes ({sized.Count} URLs)"
+            : "Average content length: n/a");
+
+        await ShowMessage(sb.ToString());
+    }
+
+    private bool CanShowReport() => !IsCrawling && TotalCount > 0;
 
     private bool CanRetryErrors() => !IsCrawling && ErrorCount > 0;
 
@@ -247,6 +282,7 @@ public partial class MainViewModel : ObservableObject
 
         URLCounts counts = collection.GetCounts();
         ErrorCount = counts.Errors;
+        TotalCount = counts.Total;
 
         if (!IsCrawling)
             return;

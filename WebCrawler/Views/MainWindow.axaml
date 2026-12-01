@@ -41,6 +41,7 @@
         <Border Width="1" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Margin="4,4" />
         <Button Classes="tool" Content="Show Next Error" Command="{Binding ShowNextErrorCommand}" />
         <Button Classes="tool" Content="Show Next Highlight" Command="{Binding ShowNextHighlightCommand}" />
+        <Button Classes="tool" Content="Report" Command="{Binding ShowReportCommand}" ToolTip.Tip="Show statistics of the finished scan" />
         <Button Classes="tool" Content="Find" Command="{Binding OpenFindCommand}" ToolTip.Tip="Find (Ctrl+F)" />
       </StackPanel>
     </DockPanel>
