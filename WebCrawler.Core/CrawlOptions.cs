@@ -46,7 +46,10 @@ public sealed class CrawlOptions
 
     private static string CreateDefaultUserAgent()
     {
-        Version version = typeof(CrawlOptions).Assembly.GetName().Version ?? new Version(1, 0, 0);
+        // The version is set in the application's project (WebCrawler.csproj, or -p:Version by the release build),
+        // so it is read from the running application; this library alone would always report the default 1.0.0.
+        Version version = (System.Reflection.Assembly.GetEntryAssembly() ?? typeof(CrawlOptions).Assembly).GetName().Version
+            ?? new Version(1, 0, 0);
         return $"Mozilla/5.0 (compatible; Lindblad Automation WebCrawler/{version.Major}.{version.Minor}.{Math.Max(0, version.Build)})";
     }
 }
