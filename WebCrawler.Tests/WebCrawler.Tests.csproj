@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <!-- Also run on a newer installed runtime (for example .NET 11) when .NET 10 itself is not installed. -->
+    <RollForward>Major</RollForward>
     <RootNamespace>WebCrawler.Tests</RootNamespace>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
